@@ -39,6 +39,15 @@ findstr /v /c:"MZ390" /c:"FID=" rt\mlc\IS704.ERR > rt\mlc\IS704.ERR.flt
 fc rt\mlc\IS704.ERR.flt rt\mlc\IS704.TF1 > nul || goto error
 del rt\mlc\IS704.ERR.flt
 call bat\asm   %z_TraceMode% rt\mlc\IS943    trace sysmac(mac)                                || goto error
+rem #12 z390.OPT in a current directory other than the install directory is not applied
+pushd rt\mlc\IS12CWD
+call ..\..\..\bat\asm %z_TraceMode% ..\IS12 notiming
+set z_IS12rc=%ERRORLEVEL%
+popd
+     if %z_IS12rc% NEQ 0 goto error
+rem #12 the same file passed explicitly with @ is applied: MNOTE 16
+call bat\asm   %z_TraceMode% rt\mlc\IS12     @rt\mlc\IS12CWD\z390.OPT notiming
+     if %ERRORLEVEL% NEQ 16 goto error
 
 call bat\asml  %z_TraceMode% rt\mlc\T714M1   trace sysmac(mac)                                || goto error
 call bat\asml  %z_TraceMode% rt\mlc\T714M2   trace sysmac(mac) rmode31                        || goto error

@@ -1,0 +1,2 @@
+* Issue #12 test options file; see rt/mlc/IS12.MLC
+SYSPARM(IS12CWD)

@@ -31,6 +31,10 @@ bash/asm   rt/mlc/IS704 trace noloadhigh notiming $sysmac $optable || test $? -e
 # Compare AZ390 diagnostic lines only (filter out MZ390 framing + FID= path)
 grep -v 'MZ390\|FID=' rt/mlc/IS704.ERR | diff - rt/mlc/IS704.TF1 || exit 1
 bash/asm   rt/mlc/IS943 trace noloadhigh $sysmac
+# #12 z390.OPT in a current directory other than the install directory is not applied
+(cd rt/mlc/IS12CWD && ../../../bash/asm ../IS12 notiming)
+# #12 the same file passed explicitly with @ is applied: MNOTE 16
+rc=0; bash/asm rt/mlc/IS12 @rt/mlc/IS12CWD/z390.OPT notiming || rc=$?; test $rc -eq 16
 
 bash/asml  rt/mlc/T714M1                 $sysmac
 bash/asml  rt/mlc/T714M2 rmode31         $sysmac

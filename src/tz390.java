@@ -345,6 +345,7 @@ import javax.swing.JTextArea;
  * 2025-10-11 AFK #656 Change architecture level constants to an enum
  * 2025-02-15 AFK      Fix/Add javadoc comments
  * 2026-08-08 #807 Fix issues flagged by linter
+ * 2026-12-03 PTL #12 Read default z390.OPT from install directory, not current directory
  *****************************************************/
 
 
@@ -4857,8 +4858,17 @@ public  class  tz390 {
         } else {
             abort_error(5,"missing file option");
         }
-        prevoptfilename = dir_cur + "z390.OPT";
-        process_options_file(dir_cur + "z390.OPT",false); // RPI 1156 optional opt init
+        String install_opt = jar_file_dir() + File.separator + "z390.OPT"; // #12 install dir, never cwd
+        try { // #12 warn about a z390.OPT in cwd that is no longer read
+            File cur_opt = new File(dir_cur + "z390.OPT").getCanonicalFile(); // #12
+            if (cur_opt.isFile() && !cur_opt.equals(new File(install_opt).getCanonicalFile())) { // #12
+                System.out.println("TZ390W ignoring " + cur_opt.getPath() + " - default options are read from " + install_opt); // #12
+            } // #12
+        } catch (IOException e) { // #12
+            // #12 warning only; never fatal
+        } // #12
+        prevoptfilename = install_opt; // #12
+        process_options_file(install_opt,false); // RPI 1156 optional opt init #12
         String token = null;
         int index1 = 1;
         while (index1 < args.length) {
@@ -7206,14 +7216,18 @@ public  class  tz390 {
     /**
      * Return the directory containing the jar file
      * (Contributed by Martin Ward)
-     * @return String - path to executing jar file
+     * <p>                                                                         // #12
+     * Uses the first class path entry; a relative jar name is resolved          // #12
+     * against the current directory; a class directory is returned as is.      // #12
+     * @return String - absolute path to directory of executing jar file         // #12
      */
     public String jar_file_dir() {
 
-        StringBuffer path = new StringBuffer(System.getProperty("java.class.path"));
-        /* Delete everything from the last directory separator onwards: */
-        path.delete(path.lastIndexOf(File.separator), path.length());
-        return path.toString();
+        File path = new File(System.getProperty("java.class.path").split(File.pathSeparator)[0]).getAbsoluteFile(); // #12
+        if (path.isDirectory()) { // #12 classes directory, no jar
+            return path.getPath(); // #12
+        } // #12
+        return path.getParent(); // #12 directory containing the jar
     }
 
 

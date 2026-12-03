@@ -226,6 +226,23 @@ class RunAsmTests extends z390Test {
         assert expected == errLines, "IS704.ERR diagnostics differ from IS704.TF1"
     }
     @Test
+    void test_IS12() { // #12 default z390.OPT is read from the install directory only
+        // a z390.OPT in a current directory other than the install directory is not applied
+        var cmd = ["java", "-classpath", basePath('z390.jar'), 'mz390', basePath("rt", "mlc", "IS12"), 'notiming']
+        var proc = cmd.execute(this.getEnvList(), new File(basePath("rt", "mlc", "IS12CWD")))
+        var sout = new StringBuilder()
+        var serr = new StringBuilder()
+        proc.consumeProcessOutput(sout, serr)
+        proc.waitForOrKill(this.cmdTimeMs)
+        this.stdout += sout
+        this.stderr += serr
+        assert proc.exitValue() == 0, "z390.OPT in current directory was applied"
+        // the same file passed explicitly with @ is applied: MNOTE 16
+        int rc = this.asm(basePath("rt", "mlc", "IS12"), "@${basePath("rt", "mlc", "IS12CWD", "z390.OPT")}", 'notiming')
+        this.printOutput()
+        assert rc == 16, "z390.OPT passed with @ was not applied"
+    }
+    @Test
     void test_IS943() { // just assemble - no linkage or execution needed for this test
         int rc = this.asm(basePath("rt", "mlc", "IS943"), *options)
         this.printOutput()

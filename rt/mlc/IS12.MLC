@@ -1,0 +1,37 @@
+**********************************************************************
+* z390 - Mainframe assembler emulator and run-time engine
+* Copyright (C) 2026 z390 Assembler LLC
+*
+* This file is part of z390.
+*
+* z390 is free software; you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation; either version 2 of the License, or
+* (at your option) any later version.
+* z390 is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program; if not, see https://www.gnu.org/licenses.
+**********************************************************************
+* Author - PTL
+* Date   - 03/12/26
+**********************************************************************
+* Issue #12 - the default z390.OPT is read from the z390 install
+* directory only, never from the current directory.
+*
+* rt/mlc/IS12CWD/z390.OPT sets SYSPARM(IS12CWD). The test frameworks
+*   - assemble this program with rt/mlc/IS12CWD as current directory
+*     and expect RC=0: the z390.OPT there must not be applied;
+*   - assemble it with @rt/mlc/IS12CWD/z390.OPT and expect RC=16:
+*     the same file is still honoured when passed explicitly.
+**********************************************************************
+IS12     CSECT
+         AIF   ('&SYSPARM' NE 'IS12CWD').OK
+         MNOTE 16,'IS12 options file was applied - SYSPARM(&SYSPARM)'
+.OK      ANOP
+         SR    15,15       ZERO RETURN CODE
+         BR    14          RETURN TO CALLER
+         END
