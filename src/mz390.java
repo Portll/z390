@@ -446,6 +446,7 @@ import javax.swing.JTextArea;
  * 2026-01-29 AFK #730 Incorrect code generated for zCobol MULTIPLY verb
  * 2026-08-08 #807 Fix issues flagged by linter
  * 2026-08-27 #916 Missing break statements in case construct
+ * 2026-12-03 PTL #17 Abort on a Java Error such as StackOverflowError, not hang
  *****************************************************/
 
 
@@ -1343,7 +1344,7 @@ public  class  mz390 {
         if (tz390.opt_trap) { // RPI 1058 move mlc loading under trap handler
             try {
                 process_mac();
-            } catch (Exception e) {
+            } catch (Throwable e) { // #17 also end az390 on Error such as StackOverflowError
                 abort_error(84,"internal system exception - " + e.toString());
             }
         } else {

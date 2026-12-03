@@ -448,6 +448,7 @@ import javax.swing.JTextArea;
  * 2026-08-27 AFK #916 Missing break statements in case construct
  * 2026-09-12 RJS #877 Do not display stale object code on error lines
  * 2026-10-04 AFK #943 Error 188 First EQU change
+ * 2026-12-03 PTL #17 Let the JVM end if the mz390 thread dies while az390 waits
  *****************************************************/
 
 
@@ -1263,6 +1264,7 @@ public  class  az390 implements Runnable {
         mz390_call = true;
         init_az390(args, null, mz390_systerm_file, mz390_stats_file);
         az390_thread = new Thread(this);
+        az390_thread.setDaemon(true); // #17 do not keep the JVM alive if the mz390 thread dies
         az390_running = true;
         az390_thread.start();
         set_sym_lock("az390 startup"); // proceed to waiting for bal and lock sym table

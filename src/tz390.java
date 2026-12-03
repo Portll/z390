@@ -345,6 +345,7 @@ import javax.swing.JTextArea;
  * 2025-10-11 AFK #656 Change architecture level constants to an enum
  * 2025-02-15 AFK      Fix/Add javadoc comments
  * 2026-08-08 #807 Fix issues flagged by linter
+ * 2026-12-03 PTL #17 Long quoted operand overflowed the stack in parm_pattern
  *****************************************************/
 
 
@@ -4719,14 +4720,18 @@ public  class  tz390 {
          *   8.  )      return to parse sublist parm
          *   8.  '      single quotes appended to parm text
          *   9.  space - detect end of parms and comments
+         * Quoted strings use a possessive loop so a long string // #17
+         * cannot overflow the stack; a doubled quote is only taken // #17
+         * when another quote follows, which keeps the matches of the // #17
+         * old backtracking form ([^']|(['][']))*['] unchanged. // #17
          * */
         try {
             parm_pattern = Pattern.compile(
                            "([a-zA-Z$@#_][a-zA-Z0-9$@#_]*[=])"    // RPI 253
-                       +    "|([cC][aAeE]*[']([^']|(['][']))*['])"  //RPI 270
-                       +    "|([cC][!]([^!]|([!][!]))*[!])"
-                       + "|([cC][\"]([^\"]|([\"][\"]))*[\"])"
-                        + "|([']([^']|(['][']))*['])"
+                       +    "|([cC][aAeE]*[']([^']|(['][''])(?=[^']*+[']))*+['])"  //RPI 270 // #17
+                       +    "|([cC][!]([^!]|([!][!])(?=[^!]*+[!]))*+[!])"                // #17
+                       + "|([cC][\"]([^\"]|([\"][\"])(?=[^\"]*+[\"]))*+[\"])"          // #17
+                        + "|([']([^']|(['][''])(?=[^']*+[']))*+['])"                    // #17
                         + "|([diklnstDIKLNST]['])"  // RPI 313 single quote ?' operators
                       + "|([^\\s',()+*-/]+)"  //RPI181,342
                       + "|([\\s',()+*-/])"    //RPI181,342
