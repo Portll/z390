@@ -6832,8 +6832,10 @@ public  class  tz390 {
 
     /**
      * return string with text duplicated
-     * dup_count times
-     * text.length() * dup_count must not exceed Integer.MAX_VALUE // #15
+     * dup_count times.
+     * The caller must ensure that text.length() * dup_count
+     * fits in an int. Results up to 4096 characters reuse
+     * dup_char; larger results use a local buffer. // #15
      * @param text - input text to be duplicated
      * @param dup_count - nr of duplications to produce
      * @return String - duplicated input text
@@ -6844,24 +6846,26 @@ public  class  tz390 {
             return ""; // RPI 774
         }
         int tot_char = text.length() * dup_count; // #15 caller ensures no int overflow
-        if (dup_char_len < tot_char) { // #15 buffer holds all chars, not dup_count
-            dup_char_len = tot_char; // #15
-            if (dup_char_len < 4096) {
-                dup_char_len = 4096;
-            }
-            dup_char = new char[dup_char_len];
+        char[] buf = dup_char; // #15
+        if (tot_char > 4096) { // #15 large result: local buffer, not kept
+            buf = new char[tot_char]; // #15
+        } else if (dup_char_len < 4096) { // #15 allocate the reusable buffer once
+            dup_char = new char[4096]; // #15 allocate before setting length
+            dup_char_len = dup_char.length; // #15
+            buf = dup_char; // #15
         }
         if (text.length() == 1) {
-            Arrays.fill(dup_char,0,dup_count,text.charAt(0));
+            Arrays.fill(buf,0,dup_count,text.charAt(0)); // #15
         } else {
+            char[] text_char = text.toCharArray(); // #15
             int rep = 0;
             while (rep < dup_count) {  // RPI 620
-                System.arraycopy(text.toCharArray(),0,dup_char,rep * text.length(),
+                System.arraycopy(text_char,0,buf,rep * text.length(), // #15
                         text.length());
                 rep++;
             }
         }
-        return String.valueOf(dup_char,0,tot_char);
+        return String.valueOf(buf,0,tot_char); // #15
     }
 
 

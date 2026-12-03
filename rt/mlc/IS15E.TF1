@@ -1,0 +1,6 @@
+IS15E     MZ390 MZ390E error 299       (1/30)30 duplicated string length exceeds maximum - (1100000000)'...' with length 2
+IS15E     MZ390 MZ390E error 299       (1/33)33 duplicated string length exceeds memory - (1000000000)'...' with length 2
+IS15E     AZ390 MNOTE 'IS15E after overflow OLD length 3'
+IS15E     AZ390 MNOTE 'IS15E after memory OLD length 3'
+IS15E     AZ390 MNOTE 'IS15E empty text length 0'
+IS15E     AZ390 MNOTE 'IS15E after errors XYZXYZXYZ'

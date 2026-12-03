@@ -238,6 +238,18 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
+    void test_IS15E() { // duplication error 299 paths and empty text
+        int rc = this.asm(basePath("rt", "mlc", "IS15E"), 'notiming')
+        this.printOutput()
+        assert rc == 12   // Check return code
+        // Compare error 299 and MNOTE lines only
+        loadFile(basePath("rt", "mlc", "IS15E.TF1"), 'TF1')
+        def expected = fileData.get('TF1').readLines()
+        def errLines = fileData.get('ERR').readLines()
+                .findAll { it.contains('MZ390E') || it.contains('MNOTE') }
+        assert expected == errLines, "IS15E.ERR diagnostics differ from IS15E.TF1"
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()

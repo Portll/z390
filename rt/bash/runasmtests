@@ -32,6 +32,9 @@ bash/asm   rt/mlc/IS704 trace noloadhigh notiming $sysmac $optable || test $? -e
 grep -v 'MZ390\|FID=' rt/mlc/IS704.ERR | diff - rt/mlc/IS704.TF1 || exit 1
 bash/asm   rt/mlc/IS943 trace noloadhigh $sysmac
 bash/asm   rt/mlc/IS15  trace noloadhigh $sysmac
+bash/asm   rt/mlc/IS15E trace noloadhigh notiming $sysmac || test $? -eq 12
+# Compare error 299 and MNOTE lines only
+grep 'MZ390E\|MNOTE' rt/mlc/IS15E.ERR | diff - rt/mlc/IS15E.TF1 || exit 1
 
 bash/asml  rt/mlc/T714M1                 $sysmac
 bash/asml  rt/mlc/T714M2 rmode31         $sysmac

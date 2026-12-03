@@ -40,6 +40,12 @@ fc rt\mlc\IS704.ERR.flt rt\mlc\IS704.TF1 > nul || goto error
 del rt\mlc\IS704.ERR.flt
 call bat\asm   %z_TraceMode% rt\mlc\IS943    trace sysmac(mac)                                || goto error
 call bat\asm   %z_TraceMode% rt\mlc\IS15     trace sysmac(mac)                                || goto error
+call bat\asm   %z_TraceMode% rt\mlc\IS15E    trace sysmac(mac) noloadhigh notiming
+     if %ERRORLEVEL% NEQ 12 goto error
+rem Compare error 299 and MNOTE lines only
+findstr /c:"MZ390E" /c:"MNOTE" rt\mlc\IS15E.ERR > rt\mlc\IS15E.ERR.flt
+fc rt\mlc\IS15E.ERR.flt rt\mlc\IS15E.TF1 > nul || goto error
+del rt\mlc\IS15E.ERR.flt
 
 call bat\asml  %z_TraceMode% rt\mlc\T714M1   trace sysmac(mac)                                || goto error
 call bat\asml  %z_TraceMode% rt\mlc\T714M2   trace sysmac(mac) rmode31                        || goto error

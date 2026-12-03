@@ -1,0 +1,41 @@
+**********************************************************************
+* z390 - Mainframe assembler emulator and run-time engine
+* Copyright (C) 2026 z390 Assembler LLC
+*
+* This file is part of z390.
+*
+* z390 is free software; you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation; either version 2 of the License, or
+* (at your option) any later version.
+* z390 is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program; if not, see https://www.gnu.org/licenses.
+**********************************************************************
+*
+* Regression test for issue #15: duplication factor error paths.
+* Expected return code is 12. The MZ390E and MNOTE lines in IS15E.ERR
+* must match IS15E.TF1.
+*  - length * count overflows an int: error 299, SETC not done
+*  - result too large for the heap: error 299, SETC not done
+*  - empty text gives a null string without error
+*  - duplication still works after the errors
+*
+IS15E    CSECT
+&X       SETC  'OLD'
+&X       SETC  (1100000000)'AB'
+&L       SETA  K'&X
+         MNOTE 0,'IS15E after overflow &X length &L'
+&X       SETC  (1000000000)'AB'
+&L       SETA  K'&X
+         MNOTE 0,'IS15E after memory &X length &L'
+&E       SETC  (5)''
+&L       SETA  K'&E
+         MNOTE 0,'IS15E empty text length &L'
+&Y       SETC  (3)'XYZ'
+         MNOTE 0,'IS15E after errors &Y'
+         END

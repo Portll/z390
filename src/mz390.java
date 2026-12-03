@@ -446,7 +446,7 @@ import javax.swing.JTextArea;
  * 2026-01-29 AFK #730 Incorrect code generated for zCobol MULTIPLY verb
  * 2026-08-08 #807 Fix issues flagged by linter
  * 2026-08-27 #916 Missing break statements in case construct
- * 2026-12-03 PTL #15 Log error 299 if duplicated string length overflows
+ * 2026-12-03 PTL #15 Log error 299 if duplicated string length overflows or exhausts memory
  *****************************************************/
 
 
@@ -6558,12 +6558,18 @@ public  class  mz390 {
             setc_value1 = get_setc_stack_value();
             seta_value1 = get_seta_stack_value(-1);
             tot_exp_stk_var--;
+            setc_value = ""; // #15 after error 299 the SETC is not done
             if ((long) setc_value1.length() * seta_value1 > Integer.MAX_VALUE) { // #15
                 log_error(299,"duplicated string length exceeds maximum - (" + seta_value1 // #15
                     + ")'...' with length " + setc_value1.length()); // #15
-                seta_value1 = 0; // #15 return null string
+            } else { // #15
+                try { // #15
+                    setc_value = tz390.get_dup_string(setc_value1,seta_value1); // #15
+                } catch (OutOfMemoryError e) { // #15
+                    log_error(299,"duplicated string length exceeds memory - (" + seta_value1 // #15
+                        + ")'...' with length " + setc_value1.length()); // #15
+                }
             }
-            setc_value = tz390.get_dup_string(setc_value1,seta_value1);
             if (tz390.opt_tracem) { // RPI 1212
                 tz390.put_trace("DUP " + setc_value + " = (" + seta_value1  + ")'" + setc_value1 + "'");
             }
