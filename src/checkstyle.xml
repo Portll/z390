@@ -3,8 +3,10 @@
   "-//Checkstyle//DTD Checkstyle Configuration 1.3//EN"
   "https://checkstyle.org/dtds/configuration_1_3.dtd">
 <module name="Checker">
-  <!-- org.z390.checkstyle.version MUST remain a single line; bat/GetCheckStyle.PS1 and bash/getcheckstyle parse it by line match. -->
+  <!-- org.z390.checkstyle.version and org.z390.checkstyle.sha256 MUST each remain a single line; bat/GetCheckStyle.PS1 and bash/getcheckstyle parse them by line match. -->
+  <!-- org.z390.checkstyle.sha256 is the SHA-256 of the release asset <version>-all.jar; update it with the version. -->
   <metadata name="org.z390.checkstyle.version" value="checkstyle-13.4.2"/>
+  <metadata name="org.z390.checkstyle.sha256" value="35dbdb99710781b6706222380b31a47b6d2f178dd47649e7dd6525cc15ae0cce"/>
   <!-- Disallow tabs for indentation -->
   <module name="FileTabCharacter">
     <property name="eachLine" value="true"/><!-- use true to report every tab -->

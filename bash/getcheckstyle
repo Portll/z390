@@ -1,12 +1,14 @@
 #!/bin/bash
 # getcheckstyle: install or verify the Checkstyle -all.jar pinned in src/checkstyle.xml
-# Works on Linux, macOS, and GitHub Actions (bash 3.2+, curl, sed)
+# The jar must match the SHA-256 pinned in src/checkstyle.xml; a mismatch is an error
+# Works on Linux, macOS, and GitHub Actions (bash 3.2+, curl, sed, sha256sum or shasum)
 
 set -e
 cd "$(dirname "$0")/.."
 
 config_file=src/checkstyle.xml
 meta_name='org.z390.checkstyle.version'
+sha_name='org.z390.checkstyle.sha256'
 out_dir=build/checkstyle
 out_file="${out_dir}/checkstyle-all.jar"
 version_file="${out_dir}/version.txt"
@@ -33,6 +35,28 @@ case "${tag}" in
         ;;
 esac
 
+want_sha=$(
+    tr -d '\r' < "${config_file}" \
+    | sed -n "s/^[[:space:]]*<metadata name=\"${sha_name}\" value=\"\\([0-9a-f]\\{64\\}\\)\"\\/>[[:space:]]*$/\\1/p"
+)
+if [ -z "${want_sha}" ] || [ "${#want_sha}" -ne 64 ]; then
+    echo "getcheckstyle: pinned SHA-256 not found in ${config_file}" >&2
+    echo "Expected one line: <metadata name=\"${sha_name}\" value=\"<64 lowercase hex digits>\"/>" >&2
+    exit 1
+fi
+
+# file_sha256 FILE: print the SHA-256 of FILE as lowercase hex
+file_sha256() {
+    if command -v sha256sum > /dev/null 2>&1; then
+        sha256sum "$1" | cut -d ' ' -f 1
+    elif command -v shasum > /dev/null 2>&1; then
+        shasum -a 256 "$1" | cut -d ' ' -f 1
+    else
+        echo "getcheckstyle: neither sha256sum nor shasum is available" >&2
+        return 1
+    fi
+}
+
 have=""
 if [ -f "${version_file}" ]; then
     have=$(tr -d '\r\n' < "${version_file}")
@@ -47,6 +71,11 @@ if [ "${verify_only}" -eq 1 ]; then
         echo "getcheckstyle: installed '${have}' does not match pin '${tag}' - run bash/getcheckstyle" >&2
         exit 1
     fi
+    got_sha=$(file_sha256 "${out_file}")
+    if [ "${got_sha}" != "${want_sha}" ]; then
+        echo "getcheckstyle: ${out_file} SHA-256 ${got_sha} does not match pin ${want_sha} - run bash/getcheckstyle" >&2
+        exit 1
+    fi
     echo "Checkstyle ${tag} OK"
     exit 0
 fi
@@ -54,8 +83,11 @@ fi
 mkdir -p "${out_dir}"
 
 if [ -f "${out_file}" ] && [ "${have}" = "${tag}" ]; then
-    echo "Checkstyle ${tag} already present"
-    exit 0
+    if [ "$(file_sha256 "${out_file}")" = "${want_sha}" ]; then
+        echo "Checkstyle ${tag} already present"
+        exit 0
+    fi
+    echo "Installed ${out_file} does not match the pinned SHA-256; downloading again"
 fi
 
 jar_url="https://github.com/checkstyle/checkstyle/releases/download/${tag}/${tag}-all.jar"
@@ -63,6 +95,12 @@ tmp_file="${out_file}.tmp"
 
 echo "Downloading linter ${tag} from checkstyle repository on github.com..."
 curl -fL --retry 3 -o "${tmp_file}" "${jar_url}"
+got_sha=$(file_sha256 "${tmp_file}")
+if [ "${got_sha}" != "${want_sha}" ]; then
+    rm -f "${tmp_file}"
+    echo "getcheckstyle: downloaded ${tag}-all.jar SHA-256 ${got_sha} does not match pin ${want_sha}" >&2
+    exit 1
+fi
 mv "${tmp_file}" "${out_file}"
 printf '%s\n' "${tag}" > "${version_file}"
 echo "Download finished: ${tag}"

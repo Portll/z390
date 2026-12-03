@@ -1,4 +1,5 @@
 # GetCheckStyle.PS1: install or verify the Checkstyle -all.jar pinned in src/checkstyle.xml
+# The jar must match the SHA-256 pinned in src/checkstyle.xml; a mismatch is an error
 param(
     [switch]$VerifyOnly
 )
@@ -10,6 +11,7 @@ Set-Location -LiteralPath (Join-Path $PSScriptRoot '..')
 
 $configFile   = 'src\checkstyle.xml'
 $metaName     = 'org.z390.checkstyle.version'
+$shaName      = 'org.z390.checkstyle.sha256'
 $outDir       = 'build\checkstyle'
 $outFile      = Join-Path $outDir 'checkstyle-all.jar'
 $versionFile  = Join-Path $outDir 'version.txt'
@@ -28,6 +30,20 @@ if ($matches.Count -gt 1) {
 }
 $tag = $matches[0].Matches[0].Groups[1].Value
 
+$shaPattern = '^\s*<metadata name="' + [regex]::Escape($shaName) + '" value="([0-9a-f]{64})"\s*/>\s*$'
+$shaMatches = @(Select-String -Path $configFile -Pattern $shaPattern -CaseSensitive)
+if ($shaMatches.Count -ne 1) {
+    Write-Host "GetCheckStyle: pinned SHA-256 not found (or not unique) in $configFile" -ForegroundColor Red
+    Write-Host "Expected one line: <metadata name=`"$shaName`" value=`"<64 lowercase hex digits>`"/>"
+    exit 1
+}
+$wantSha = $shaMatches[0].Matches[0].Groups[1].Value
+
+# Get-Sha256: return the SHA-256 of a file as lowercase hex
+function Get-Sha256([string]$path) {
+    return (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
 $have = ''
 if (Test-Path -LiteralPath $versionFile) {
     $have = (Get-Content -LiteralPath $versionFile -Raw).Trim()
@@ -42,6 +58,11 @@ if ($VerifyOnly) {
         Write-Host "GetCheckStyle: installed '$have' does not match pin '$tag' - run with *All" -ForegroundColor Red
         exit 1
     }
+    $gotSha = Get-Sha256 $outFile
+    if ($gotSha -ne $wantSha) {
+        Write-Host "GetCheckStyle: $outFile SHA-256 $gotSha does not match pin $wantSha - run with *All" -ForegroundColor Red
+        exit 1
+    }
     Write-Host "Checkstyle $tag OK"
     exit 0
 }
@@ -49,8 +70,11 @@ if ($VerifyOnly) {
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
 
 if ((Test-Path -LiteralPath $outFile) -and ($have -eq $tag)) {
-    Write-Host "Checkstyle $tag already present"
-    exit 0
+    if ((Get-Sha256 $outFile) -eq $wantSha) {
+        Write-Host "Checkstyle $tag already present"
+        exit 0
+    }
+    Write-Host "Installed $outFile does not match the pinned SHA-256; downloading again"
 }
 
 $uri     = "https://github.com/checkstyle/checkstyle/releases/download/$tag/$tag-all.jar"
@@ -60,6 +84,10 @@ Write-Host "Downloading linter $tag from checkstyle repository on github.com..."
 Write-Progress -Activity "Download" -Status $uri -PercentComplete 0
 try {
     Invoke-WebRequest -Uri $uri -OutFile $tmpFile -UseBasicParsing
+    $gotSha = Get-Sha256 $tmpFile
+    if ($gotSha -ne $wantSha) {
+        throw "downloaded $tag-all.jar SHA-256 $gotSha does not match pin $wantSha"
+    }
     Move-Item -LiteralPath $tmpFile -Destination $outFile -Force
     Set-Content -LiteralPath $versionFile -Value $tag
     Write-Progress -Activity "Download" -Completed
