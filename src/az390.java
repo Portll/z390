@@ -448,6 +448,8 @@ import javax.swing.JTextArea;
  * 2026-08-27 AFK #916 Missing break statements in case construct
  * 2026-09-12 RJS #877 Do not display stale object code on error lines
  * 2026-10-04 AFK #943 Error 188 First EQU change
+ * 2026-12-03 PTL #28 Buffer listing object code in a StringBuilder so a
+ *                    large DC duplication factor assembles in linear time
  *****************************************************/
 
 
@@ -970,7 +972,7 @@ public  class  az390 implements Runnable {
     /** variable      */ boolean gen_obj_code = false;
     /** variable      */ String obj_code = "";
     /** variable      */ int    list_obj_loc  = 0;
-    /** variable      */ String list_obj_code = "";
+    /** hex object code of the current statement for the listing */ StringBuilder list_obj_code = new StringBuilder(); // #28
     /** variable      */ String cur_text_buff = null;
     /** variable      */ int cur_text_loc = 0;
     /** variable      */ int cur_text_len = 0;
@@ -3130,7 +3132,7 @@ public  class  az390 implements Runnable {
         exp_text  = bal_parms;
         exp_index = 0;
         obj_code = "";
-        list_obj_code = "";
+        list_obj_code.setLength(0); // #28
         hex_bddd1_loc = "      ";
         hex_bddd2_loc = "      ";
         if (gen_obj_code && tz390.opt_list) { // RPI 484
@@ -5926,7 +5928,7 @@ public  class  az390 implements Runnable {
             return;
         }
         if (list_obj_code.length() < 16) {
-            list_obj_code = list_obj_code.concat("                ").substring(0,16);
+            list_obj_code.append("                ").setLength(16); // #28
         }
         list_obj_loc = loc_start;
         if (gen_obj_code) { // RPI 581
@@ -7096,7 +7098,7 @@ public  class  az390 implements Runnable {
             dc_field = lit_name[cur_lit];
             dc_index = 0;
             obj_code = "";
-            list_obj_code = "";
+            list_obj_code.setLength(0); // #28
             dc_lit_ref = false;
             dc_lit_gen = true;
             if (gen_obj_code
@@ -8273,7 +8275,7 @@ public  class  az390 implements Runnable {
         if (gen_obj_code) { // RPI 484
             if (!mz390_abort) { // RPI 433 don't duplicate mz error line
                 force_list_bal = true;  // RPI 285
-                list_obj_code = "";             // #877
+                list_obj_code.setLength(0);     // #877 #28
                 hex_bddd1_loc = "      ";       // #877
                 hex_bddd2_loc = "      ";       // #877
                 list_bal_line(true);            // Take error mode path             // #877
@@ -8845,10 +8847,10 @@ public  class  az390 implements Runnable {
         }
         String temp_obj_line;
         if (exp_rld_mod_set) {
-            list_obj_code = list_obj_code.concat(tz390.get_hex(exp_rld_mod_val,2*exp_rld_len)); // RPI 632
+            list_obj_code.append(tz390.get_hex(exp_rld_mod_val,2*exp_rld_len)); // RPI 632 #28
             exp_rld_mod_set = false;
         } else {
-            list_obj_code = list_obj_code.concat(obj_code);
+            list_obj_code.append(obj_code); // #28
         }
         int obj_code_len = obj_code.length()/2;
         tot_obj_bytes = tot_obj_bytes + obj_code_len;
@@ -10450,7 +10452,7 @@ public  class  az390 implements Runnable {
         loc_ctr = loc_ctr + fill_len;
         if (!dc_first_field && dc_op) {
             if (prev_loc_ctr < loc_ctr) {
-                list_obj_code = list_obj_code + tz390.get_dup_string("0",2*(loc_ctr-prev_loc_ctr)); // RPI 411
+                list_obj_code.append(tz390.get_dup_string("0",2*(loc_ctr-prev_loc_ctr))); // RPI 411 #28
             }
         }
     }
@@ -12217,7 +12219,7 @@ public  class  az390 implements Runnable {
                 process_dc(3);
                 if (gen_obj_code && tz390.opt_list) { // RPI 484
                     if (list_obj_code.length() < 16) {
-                        list_obj_code = list_obj_code.concat("                ").substring(0,16);
+                        list_obj_code.append("                ").setLength(16); // #28
                     }
                     list_obj_loc = lit_loc[cur_lit];
                     String lit_line = tz390.get_hex(list_obj_loc,6) + " " + list_obj_code.substring(0,16) + " =" + lit_name[cur_lit];
@@ -12437,7 +12439,7 @@ public  class  az390 implements Runnable {
         loc_len = 0;
         exp_rld_len = 0;
         if (list_obj_code.length() == 16) {
-            list_obj_code = list_obj_code.substring(8)+list_obj_code.substring(0,8);
+            list_obj_code.replace(0, 16, list_obj_code.substring(8) + list_obj_code.substring(0,8)); // #28
         }
     }
 

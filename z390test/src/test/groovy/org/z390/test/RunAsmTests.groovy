@@ -232,6 +232,12 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
+    void test_IS28() { // just assemble - must finish well inside the harness time limit
+        int rc = this.asm(basePath("rt", "mlc", "IS28"), *options)
+        this.printOutput()
+        assert rc == 0
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()
