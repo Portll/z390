@@ -446,7 +446,7 @@ import javax.swing.JTextArea;
  * 2026-01-29 AFK #730 Incorrect code generated for zCobol MULTIPLY verb
  * 2026-08-08 #807 Fix issues flagged by linter
  * 2026-08-27 #916 Missing break statements in case construct
- * 2026-12-03 PTL #15 Log error 298 if duplicated string length overflows
+ * 2026-12-03 PTL #15 Log error 299 if duplicated string length overflows
  *****************************************************/
 
 
@@ -6559,7 +6559,7 @@ public  class  mz390 {
             seta_value1 = get_seta_stack_value(-1);
             tot_exp_stk_var--;
             if ((long) setc_value1.length() * seta_value1 > Integer.MAX_VALUE) { // #15
-                log_error(298,"duplicated string length exceeds maximum - (" + seta_value1 // #15
+                log_error(299,"duplicated string length exceeds maximum - (" + seta_value1 // #15
                     + ")'...' with length " + setc_value1.length()); // #15
                 seta_value1 = 0; // #15 return null string
             }
