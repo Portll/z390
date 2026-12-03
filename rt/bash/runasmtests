@@ -35,6 +35,12 @@ bash/asm   rt/mlc/IS15  trace noloadhigh $sysmac
 bash/asm   rt/mlc/IS15E trace noloadhigh notiming $sysmac || test $? -eq 12
 # Compare error 299 and MNOTE lines only
 grep 'MZ390E\|MNOTE' rt/mlc/IS15E.ERR | diff - rt/mlc/IS15E.TF1 || exit 1
+# Out of memory after the dup must end the assembly, not hang: abort 84
+# (rc 16), or error 299 (rc 12) on a JVM without compact strings
+for t in IS15F IS15G; do
+    bash/asm rt/mlc/$t trace noloadhigh notiming $sysmac || { rc=$?; test $rc -eq 16 || test $rc -eq 12; }
+    grep -q 'MZ390E abort 84\|MZ390E error 299' rt/mlc/$t.ERR || exit 1
+done
 
 bash/asml  rt/mlc/T714M1                 $sysmac
 bash/asml  rt/mlc/T714M2 rmode31         $sysmac

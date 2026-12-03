@@ -46,6 +46,14 @@ rem Compare error 299 and MNOTE lines only
 findstr /c:"MZ390E" /c:"MNOTE" rt\mlc\IS15E.ERR > rt\mlc\IS15E.ERR.flt
 fc rt\mlc\IS15E.ERR.flt rt\mlc\IS15E.TF1 > nul || goto error
 del rt\mlc\IS15E.ERR.flt
+rem Out of memory after the dup must end the assembly, not hang: abort 84
+rem (rc 16), or error 299 (rc 12) on a JVM without compact strings
+call bat\asm   %z_TraceMode% rt\mlc\IS15F    trace sysmac(mac) noloadhigh notiming
+     if %ERRORLEVEL% NEQ 16 if %ERRORLEVEL% NEQ 12 goto error
+findstr /c:"MZ390E abort 84" /c:"MZ390E error 299" rt\mlc\IS15F.ERR > nul || goto error
+call bat\asm   %z_TraceMode% rt\mlc\IS15G    trace sysmac(mac) noloadhigh notiming
+     if %ERRORLEVEL% NEQ 16 if %ERRORLEVEL% NEQ 12 goto error
+findstr /c:"MZ390E abort 84" /c:"MZ390E error 299" rt\mlc\IS15G.ERR > nul || goto error
 
 call bat\asml  %z_TraceMode% rt\mlc\T714M1   trace sysmac(mac)                                || goto error
 call bat\asml  %z_TraceMode% rt\mlc\T714M2   trace sysmac(mac) rmode31                        || goto error

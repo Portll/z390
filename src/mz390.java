@@ -447,6 +447,7 @@ import javax.swing.JTextArea;
  * 2026-08-08 #807 Fix issues flagged by linter
  * 2026-08-27 #916 Missing break statements in case construct
  * 2026-12-03 PTL #15 Log error 299 if duplicated string length overflows or exhausts memory
+ * 2026-12-03 PTL #15 Abort 84 on OutOfMemoryError so az390 does not keep the process alive
  *****************************************************/
 
 
@@ -1346,6 +1347,8 @@ public  class  mz390 {
                 process_mac();
             } catch (Exception e) {
                 abort_error(84,"internal system exception - " + e.toString());
+            } catch (OutOfMemoryError e) { // #15 else main ends and az390 waits forever
+                abort_error(84,"internal system exception - " + e.toString()); // #15
             }
         } else {
             process_mac();

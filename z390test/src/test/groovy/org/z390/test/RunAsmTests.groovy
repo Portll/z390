@@ -250,6 +250,24 @@ class RunAsmTests extends z390Test {
         assert expected == errLines, "IS15E.ERR diagnostics differ from IS15E.TF1"
     }
     @Test
+    void test_IS15F() { // K' of (15000000)'AB' runs out of memory: must end, not hang
+        int rc = this.asm(basePath("rt", "mlc", "IS15F"), 'notiming')
+        this.printOutput()
+        // abort 84 (rc 16), or error 299 (rc 12) on a JVM without compact strings
+        assert rc == 16 || rc == 12
+        def errLines = fileData.get('ERR').readLines()
+        assert errLines.any { it.contains('MZ390E abort 84') || it.contains('MZ390E error 299') }
+    }
+    @Test
+    void test_IS15G() { // K' of (30000000)'A' runs out of memory: must end, not hang
+        int rc = this.asm(basePath("rt", "mlc", "IS15G"), 'notiming')
+        this.printOutput()
+        // abort 84 (rc 16), or error 299 (rc 12) on a JVM without compact strings
+        assert rc == 16 || rc == 12
+        def errLines = fileData.get('ERR').readLines()
+        assert errLines.any { it.contains('MZ390E abort 84') || it.contains('MZ390E error 299') }
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()

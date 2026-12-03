@@ -1,0 +1,34 @@
+**********************************************************************
+* z390 - Mainframe assembler emulator and run-time engine
+* Copyright (C) 2026 z390 Assembler LLC
+*
+* This file is part of z390.
+*
+* z390 is free software; you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation; either version 2 of the License, or
+* (at your option) any later version.
+* z390 is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program; if not, see https://www.gnu.org/licenses.
+**********************************************************************
+*
+* Regression test for issue #15: out of memory outside the dup.
+* (30000000)'A' fits in the 150000K heap the test harnesses use,
+* but K' then runs out of memory while it copies the value.
+* The OutOfMemoryError used to end the mz390 main thread while
+* az390 kept the process alive, so the assembly hung.
+* Expected in a few seconds: MZ390E abort 84 and return code 16, or
+* error 299 and return code 12 on a JVM without compact strings
+* (Java 8), where the dup itself runs out of memory. With a larger
+* heap it assembles with return code 0.
+*
+IS15G    CSECT
+&X       SETC  (30000000)'A'
+&L       SETA  K'&X
+         MNOTE 0,'IS15G length &L'
+         END
