@@ -236,6 +236,7 @@ import javax.swing.Timer;
  * 2026-06-27 Issue #853 Test script lines with leading * sometimes marked as invalid command
  * 2026-07-11 Issue #865 Test run ends RC=0 even when test script does not run to completion
  * 2026-08-27 AFK   #916 Missing break statements in case construct
+ * 2026-12-03 PTL #10 Bind TCPIO server ports to the TCPBIND(addr) option address if set
  *****************************************************/
 
 
@@ -8124,10 +8125,11 @@ public class sz390 implements Runnable {
             if (tz390.opt_tracet) {
                 put_log("TCPIO open server socket"
                         + " host=" + tcpio_host_ip_text + " " + tcpio_host_name // RPI 854
-                        + " port=" + tcpio_port);
+                        + " port=" + tcpio_port // #10
+                        + " bind=" + (tz390.opt_tcpbind == null ? "*" : tz390.opt_tcpbind.getHostAddress())); // #10
             }
             try {
-                tcp_server_socket[cur_tcp_server_index] = new ServerSocket(tcpio_port);
+                tcp_server_socket[cur_tcp_server_index] = new ServerSocket(tcpio_port,50,tz390.opt_tcpbind); // #10
                 tcp_server_thread[cur_tcp_server_index] = new Thread(this);
                 tcp_server_thread[cur_tcp_server_index].start();
             } catch (Exception e) {
