@@ -449,6 +449,7 @@ import javax.swing.JTextArea;
  * 2026-09-12 RJS #877 Do not display stale object code on error lines
  * 2026-10-04 AFK #943 Error 188 First EQU change
  * 2026-12-03 PTL #17 Let the JVM end if the mz390 thread dies while az390 waits
+ * 2026-12-03 PTL #17 Abort on a Java Error in the az390 thread and always release mz390
  *****************************************************/
 
 
@@ -1297,24 +1298,32 @@ public  class  az390 implements Runnable {
     @Override
     public void run() {
         if (az390_thread == Thread.currentThread()) {
-            if (tz390.opt_trap) { // RPI 423
-                try {
-                    process_az390();
-                } catch (Exception e) {
-                    abort_error(158, "internal system exception - " + e.toString());
-                }
-            } else {
-                process_az390();
-            }
-            lock.lock(); // RPI 415
-            try {
-                az390_running = false;
-                lock_condition.signalAll();
-            } catch (Exception e) {
-                abort_error(159, "thread ending interruption");
-            } finally {
-                lock.unlock();
-            }
+            boolean az390_ended = false; // #17 false if a Java Error or exception ends the thread
+            try { // #17 always release mz390, even if this thread dies
+                if (tz390.opt_trap) { // RPI 423 // #17
+                    try { // #17
+                        process_az390(); // #17
+                    } catch (Throwable e) { // #17 also abort on Error such as StackOverflowError
+                        abort_error(158, "internal system exception - " + e.toString()); // #17
+                    } // #17
+                } else { // #17
+                    process_az390(); // #17
+                } // #17
+                az390_ended = true; // #17
+            } finally { // #17
+                if (!az390_ended) { // #17 NOTRAP: the Java exception propagates
+                    az390_rc = 16; // #17 but mz390 must not end with RC=0
+                } // #17
+                lock.lock(); // RPI 415 // #17
+                try { // #17
+                    az390_running = false; // #17
+                    lock_condition.signalAll(); // #17
+                } catch (Exception e) { // #17
+                    abort_error(159, "thread ending interruption"); // #17
+                } finally { // #17
+                    lock.unlock(); // #17
+                } // #17
+            } // #17
         }
     }
 
@@ -1347,7 +1356,7 @@ public  class  az390 implements Runnable {
             try {
                 load_bal();
                 process_bal();
-            } catch (Exception e) {
+            } catch (Throwable e) { // #17 also abort on Error such as StackOverflowError
                 abort_error(79, "internal system exception - " + e.toString());
             }
         } else {
