@@ -236,6 +236,7 @@ import javax.swing.Timer;
  * 2026-06-27 Issue #853 Test script lines with leading * sometimes marked as invalid command
  * 2026-07-11 Issue #865 Test run ends RC=0 even when test script does not run to completion
  * 2026-08-27 AFK   #916 Missing break statements in case construct
+ * 2026-12-03 PTL #14 Reject load module RLD offsets and entry point outside the module
  *****************************************************/
 
 
@@ -1923,6 +1924,12 @@ public class sz390 implements Runnable {
             load_code_len    = z390_file.readInt();
             load_code_ent    = z390_file.readInt();
             load_code_rlds   = z390_file.readInt();
+            if (load_code_ent < 0 || load_code_ent > load_code_len) { // #14 entry must lie within module
+                abort_error(128,"invalid entry point offset "                    // #14
+                                + tz390.get_hex(load_code_ent,8)                 // #14
+                                + " in load module - "                           // #14
+                                + load_pgm_name);                                // #14
+            }                                                                    // #14
             tz390.systerm_io = tz390.systerm_io + 11;
             if (z390_flags[z390_flags_rmode31] == 'T') {
                 pz390.reg.putInt(pz390.r0,opt_getmain_amode31); // getmain above line
@@ -1968,6 +1975,14 @@ public class sz390 implements Runnable {
                 rld_loc = z390_file.readInt();
                 tz390.systerm_io++;
                 rld_len = z390_file.readByte();
+                if (rld_len > 0                                                  // #14 field must lie within module
+                    && (rld_loc < 0 || rld_loc > load_code_len - rld_len)) {     // #14
+                    abort_error(127,"invalid RLD offset "                        // #14
+                                    + tz390.get_hex(rld_loc,8)                   // #14
+                                    + " length " + rld_len                       // #14
+                                    + " in load module - "                       // #14
+                                    + load_pgm_name);                            // #14
+                }                                                                // #14
                 switch (rld_len) {
                 case 2: // RPI 894
                     pz390.mem.position(load_code_load + rld_loc);

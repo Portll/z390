@@ -232,6 +232,24 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
+    void test_IS14() { // IS14 writes crafted load modules IS14A-C (rejected) and IS14D (valid)
+        int rc = this.asmlg(basePath("rt", "mlc", "IS14"), *options)
+        this.printOutput()
+        assert rc == 0
+        rc = this.ez390(basePath("rt", "mlc", "IS14A"))
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 127"), "RLD offset past module end not rejected"
+        rc = this.ez390(basePath("rt", "mlc", "IS14B"))
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 127"), "negative RLD offset not rejected"
+        rc = this.ez390(basePath("rt", "mlc", "IS14C"))
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 128"), "entry point outside module not rejected"
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()

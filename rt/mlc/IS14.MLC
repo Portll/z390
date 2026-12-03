@@ -1,0 +1,123 @@
+***********************************************************************
+* z390 - Mainframe assembler emulator and run-time engine
+* Copyright (C) 2026 z390 Assembler LLC
+*
+* This file is part of z390.
+*
+* z390 is free software; you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation; either version 2 of the License, or
+* (at your option) any later version.
+* z390 is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program; if not, see https://www.gnu.org/licenses.
+***********************************************************************
+* 2026-12-03 PTL #14 Loader must reject RLD offsets and entry point
+*                    offsets outside the load module
+***********************************************************************
+*
+* Before #14 the loader applied each RLD entry of a .390 load module
+* at load point + RLD offset without checking the offset, so a
+* crafted module could patch any word of emulated storage, and the
+* entry point offset was not checked either.
+*
+* This program writes four small .390 load modules to rt/mlc:
+*
+*   IS14A  RLD offset 13, length 4: one byte past the last valid
+*          offset (module length 16)       -> EZ390E error 127
+*   IS14B  RLD offset X'FFFFFF00' (-256)   -> EZ390E error 127
+*   IS14C  entry point offset 17 (length 16) -> EZ390E error 128
+*   IS14D  valid: 8-byte RLD at offset 4 and 4-byte RLD at offset 12
+*          (the last valid offset for length 4)
+*
+* It then LOADs IS14D, checks both relocated fields and calls it.
+* The test scripts run IS14A, IS14B and IS14C with exec and expect
+* RC 16 and the error number in the .LOG file.
+*
+* .390 layout (see lz390.java gen_load_module and sz390.java
+* svc_load_390): 4-byte version, 4 flag bytes (amode31, rmode31,
+* 2 spare) in ASCII, fullword code length, fullword entry offset,
+* fullword RLD count, code, then 5 bytes per RLD entry (fullword
+* offset, signed byte field length).
+*
+* Return code:
+*     0  IS14D loaded, relocated and called correctly
+*     8  a check failed; WTO issued describing error
+*
+***********************************************************************
+IS14     SUBENTRY
+         OPEN  (MODA,OUTPUT,MODB,OUTPUT,MODC,OUTPUT,MODD,OUTPUT)
+         PUT   MODA
+         PUT   MODB
+         PUT   MODC
+         PUT   MODD
+         CLOSE (MODA,,MODB,,MODC,,MODD)
+*
+         LOAD  EP=IS14D            Valid module with boundary RLDs
+         LR    2,0                 R2 = load point (entry offset 0)
+         L     3,8(,2)             8-byte RLD field (low word)
+         CR    3,2                 Relocated to load point + 0?
+         BE    CHK2
+         WTO   'IS14 error: 8-byte RLD at offset 4 not relocated'
+         B     ERREXIT
+CHK2     DS    0H
+         L     3,12(,2)            4-byte RLD field at length - 4
+         LA    4,4(,2)             Expected load point + 4
+         CR    3,4
+         BE    CHK3
+         WTO   'IS14 error: 4-byte RLD at offset 12 not relocated'
+         B     ERREXIT
+CHK3     DS    0H
+         LR    15,2                Call IS14D (SR 15,15 / BR 14)
+         BALR  14,15
+         LTR   15,15
+         BZ    OKEXIT
+         WTO   'IS14 error: IS14D did not return RC 0'
+         B     ERREXIT
+OKEXIT   DS    0H
+         WTO   'IS14 valid module IS14D loaded, relocated and called'
+         SUBEXIT RC=0
+ERREXIT  DS    0H
+         SUBEXIT RC=8
+*
+MODA     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGA,DSNAME=DSNA
+MODB     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGB,DSNAME=DSNB
+MODC     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGC,DSNAME=DSNC
+MODD     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGD,DSNAME=DSND
+*
+DSNA     DC    C'rt/mlc/IS14A.390',X'00'
+DSNB     DC    C'rt/mlc/IS14B.390',X'00'
+DSNC     DC    C'rt/mlc/IS14C.390',X'00'
+DSND     DC    C'rt/mlc/IS14D.390',X'00'
+*
+*        Module images, 48 bytes each; bytes after the RLDs are unused
+*
+VER      EQU   X'31303032'         '1002' in ASCII
+FLAGS    EQU   X'46463F3F'         'FF??' amode24 rmode24 in ASCII
+*
+IMGA     DC    AL4(VER,FLAGS),F'16',F'0',F'1'
+         DC    X'1BFF07FE',XL12'00'
+         DC    AL4(13),AL1(4)      Offset 13 > 16 - 4
+         DC    XL7'00'
+*
+IMGB     DC    AL4(VER,FLAGS),F'16',F'0',F'1'
+         DC    X'1BFF07FE',XL12'00'
+         DC    X'FFFFFF00',AL1(4)  Offset -256
+         DC    XL7'00'
+*
+IMGC     DC    AL4(VER,FLAGS),F'16',F'17',F'0'
+         DC    X'1BFF07FE',XL12'00'
+         DC    XL12'00'
+*
+IMGD     DC    AL4(VER,FLAGS),F'16',F'0',F'2'
+         DC    X'1BFF07FE'         SR 15,15 / BR 14
+         DC    XL4'00',XL4'00'     8-byte field relocated by load point
+         DC    XL4'00000004'       4-byte field relocated by load point
+         DC    AL4(4),AL1(8)       Offset 4, 8-byte field at 4-11
+         DC    AL4(12),AL1(4)      Offset 12 = 16 - 4 (last valid)
+         DC    XL2'00'
+         END

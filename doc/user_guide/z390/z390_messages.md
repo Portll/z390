@@ -599,8 +599,10 @@ be expected to be completely up-to-date. In case of doubt, consult the java code
 | 125 | invalid pop parm - {parm}                                                                                           | az390.java    |
 | 126 | SYSTRACE space terminator not found                                                                                 | sz390.java    |
 | 126 | maximum push print exceeded                                                                                         | az390.java    |
+| 127 | invalid RLD offset {hex} length {rld_len} in load module - {load_pgm_name}                                          | sz390.java    |
 | 127 | maximum push using exceeded                                                                                         | az390.java    |
 | 128 | DC value out of range {dc_len}                                                                                      | az390.java    |
+| 128 | invalid entry point offset {hex} in load module - {load_pgm_name}                                                   | sz390.java    |
 | 128 | invalid exp_calc text index - {exp_text}({exp_start_index})                                                         | mz390.java    |
 | 129 | DC value out of range {dc_len}                                                                                      | az390.java    |
 | 129 | invalid character sdt {setc_value}                                                                                  | mz390.java    |
