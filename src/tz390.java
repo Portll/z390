@@ -5743,7 +5743,7 @@ public  class  tz390 {
         if (as_is) { // #12 install z390.OPT
             opt_file_name = new File(file_name).isFile() ? file_name : null; // #12
         } else { // #12
-            opt_file_name = find_file_name(dir_opt,file_name,opt_type,dir_cur); // rpi 880
+            opt_file_name = find_file_name(dir_opt,file_name,opt_type,dir_cur); // rpi 880 #12
         } // #12
         // RPI 1606   Circular reference of options file causes unspecified exception in tz390
         int    opt_file_line = 0; // rpi 880
