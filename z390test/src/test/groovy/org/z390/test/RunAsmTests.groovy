@@ -232,7 +232,7 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
-    void test_IS14() { // IS14 writes crafted load modules IS14A-C (rejected) and IS14D (valid)
+    void test_IS14() { // IS14 writes crafted load modules IS14A-C, IS14E-G (rejected) and IS14D (valid)
         int rc = this.asmlg(basePath("rt", "mlc", "IS14"), *options)
         this.printOutput()
         assert rc == 0
@@ -248,6 +248,18 @@ class RunAsmTests extends z390Test {
         this.printOutput()
         assert rc == 16
         assert this.fileData['LOG'].contains("EZ390E error 128"), "entry point outside module not rejected"
+        rc = this.ez390(basePath("rt", "mlc", "IS14E"))
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 127"), "8-byte RLD past module end not rejected"
+        rc = this.ez390(basePath("rt", "mlc", "IS14F"))
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 128"), "zero code length not rejected"
+        rc = this.ez390(basePath("rt", "mlc", "IS14G"))
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error  18"), "short load module file not rejected"
     }
     @Test
     void test_GETMINI() {

@@ -25,7 +25,7 @@
 * crafted module could patch any word of emulated storage, and the
 * entry point offset was not checked either.
 *
-* This program writes four small .390 load modules to rt/mlc:
+* This program writes seven small .390 load modules to rt/mlc:
 *
 *   IS14A  RLD offset 13, length 4: one byte past the last valid
 *          offset (module length 16)       -> EZ390E error 127
@@ -33,9 +33,14 @@
 *   IS14C  entry point offset 17 (length 16) -> EZ390E error 128
 *   IS14D  valid: 8-byte RLD at offset 4 and 4-byte RLD at offset 12
 *          (the last valid offset for length 4)
+*   IS14E  8-byte RLD at offset 9: one byte past the last valid
+*          offset 8 for length 8          -> EZ390E error 127
+*   IS14F  code length 0                  -> EZ390E error 128
+*   IS14G  code length 16 but only 4 code bytes in the file
+*                                         -> EZ390E error  18
 *
 * It then LOADs IS14D, checks both relocated fields and calls it.
-* The test scripts run IS14A, IS14B and IS14C with exec and expect
+* The test scripts run IS14A-C and IS14E-G with exec and expect
 * RC 16 and the error number in the .LOG file.
 *
 * .390 layout (see lz390.java gen_load_module and sz390.java
@@ -51,11 +56,16 @@
 ***********************************************************************
 IS14     SUBENTRY
          OPEN  (MODA,OUTPUT,MODB,OUTPUT,MODC,OUTPUT,MODD,OUTPUT)
+         OPEN  (MODE,OUTPUT,MODF,OUTPUT,MODG,OUTPUT)
          PUT   MODA
          PUT   MODB
          PUT   MODC
          PUT   MODD
+         PUT   MODE
+         PUT   MODF
+         PUT   MODG
          CLOSE (MODA,,MODB,,MODC,,MODD)
+         CLOSE (MODE,,MODF,,MODG)
 *
          LOAD  EP=IS14D            Valid module with boundary RLDs
          LR    2,0                 R2 = load point (entry offset 0)
@@ -88,14 +98,23 @@ MODA     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGA,DSNAME=DSNA
 MODB     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGB,DSNAME=DSNB
 MODC     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGC,DSNAME=DSNC
 MODD     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGD,DSNAME=DSND
+MODE     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGE,DSNAME=DSNE
+MODF     DCB   RECFM=F,LRECL=48,MACRF=PM,RECORD=IMGF,DSNAME=DSNF
+MODG     DCB   RECFM=F,LRECL=24,MACRF=PM,RECORD=IMGG,DSNAME=DSNG
 *
 DSNA     DC    C'rt/mlc/IS14A.390',X'00'
 DSNB     DC    C'rt/mlc/IS14B.390',X'00'
 DSNC     DC    C'rt/mlc/IS14C.390',X'00'
 DSND     DC    C'rt/mlc/IS14D.390',X'00'
+DSNE     DC    C'rt/mlc/IS14E.390',X'00'
+DSNF     DC    C'rt/mlc/IS14F.390',X'00'
+DSNG     DC    C'rt/mlc/IS14G.390',X'00'
 *
-*        Module images, 48 bytes each; bytes after the RLDs are unused
+*        Module images, 48 bytes each except IMGG (24 bytes);
+*        bytes after the RLDs are unused; F constants must not add
+*        alignment bytes, so each image starts on a fullword
 *
+         DS    0F
 VER      EQU   X'31303032'         '1002' in ASCII
 FLAGS    EQU   X'46463F3F'         'FF??' amode24 rmode24 in ASCII
 *
@@ -120,4 +139,15 @@ IMGD     DC    AL4(VER,FLAGS),F'16',F'0',F'2'
          DC    AL4(4),AL1(8)       Offset 4, 8-byte field at 4-11
          DC    AL4(12),AL1(4)      Offset 12 = 16 - 4 (last valid)
          DC    XL2'00'
+*
+IMGE     DC    AL4(VER,FLAGS),F'16',F'0',F'1'
+         DC    X'1BFF07FE',XL12'00'
+         DC    AL4(9),AL1(8)       Offset 9 > 16 - 8
+         DC    XL7'00'
+*
+IMGF     DC    AL4(VER,FLAGS),F'0',F'0',F'0'
+         DC    XL28'00'            Code length 0
+*
+IMGG     DC    AL4(VER,FLAGS),F'16',F'0',F'0'
+         DC    X'1BFF07FE'         Only 4 of 16 code bytes present
          END

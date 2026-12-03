@@ -237,6 +237,7 @@ import javax.swing.Timer;
  * 2026-07-11 Issue #865 Test run ends RC=0 even when test script does not run to completion
  * 2026-08-27 AFK   #916 Missing break statements in case construct
  * 2026-12-03 PTL #14 Reject load module RLD offsets and entry point outside the module
+ * 2026-12-03 PTL #14 Reject empty or short load module code and negative RLD count
  *****************************************************/
 
 
@@ -1924,9 +1925,13 @@ public class sz390 implements Runnable {
             load_code_len    = z390_file.readInt();
             load_code_ent    = z390_file.readInt();
             load_code_rlds   = z390_file.readInt();
-            if (load_code_ent < 0 || load_code_ent > load_code_len) { // #14 entry must lie within module
-                abort_error(128,"invalid entry point offset "                    // #14
-                                + tz390.get_hex(load_code_ent,8)                 // #14
+            if (load_code_len <= 0                                               // #14 code must not be empty
+                || load_code_ent < 0 || load_code_ent > load_code_len            // #14 entry must lie within module
+                || load_code_rlds < 0) {                                         // #14
+                abort_error(128,"invalid header LEN="                            // #14
+                                + tz390.get_hex(load_code_len,8)                 // #14
+                                + " ENT=" + tz390.get_hex(load_code_ent,8)       // #14
+                                + " RLDS=" + tz390.get_hex(load_code_rlds,8)     // #14
                                 + " in load module - "                           // #14
                                 + load_pgm_name);                                // #14
             }                                                                    // #14
@@ -1941,7 +1946,7 @@ public class sz390 implements Runnable {
             if (pz390.reg.getInt(pz390.r15) == 0) {
                 load_code_load = pz390.reg.getInt(pz390.r1); // RPI 542
                 tz390.systerm_io++;
-                z390_file.read(pz390.mem_byte,load_code_load,load_code_len);
+                z390_file.readFully(pz390.mem_byte,load_code_load,load_code_len); // #14 short file is an error
                 load_code_ent = load_code_ent + load_code_load;
             } else {
                 abort_error(15,"getmain for svc 8 load failed - PGM=" + tz390.pgm_name + "LEN=" + load_code_len);

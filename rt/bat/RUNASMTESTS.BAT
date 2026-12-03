@@ -39,7 +39,7 @@ findstr /v /c:"MZ390" /c:"FID=" rt\mlc\IS704.ERR > rt\mlc\IS704.ERR.flt
 fc rt\mlc\IS704.ERR.flt rt\mlc\IS704.TF1 > nul || goto error
 del rt\mlc\IS704.ERR.flt
 call bat\asm   %z_TraceMode% rt\mlc\IS943    trace sysmac(mac)                                || goto error
-rem IS14 writes crafted load modules IS14A-C (rejected) and IS14D (valid)
+rem IS14 writes crafted load modules IS14A-C, IS14E-G (rejected) and IS14D (valid)
 call bat\asmlg %z_TraceMode% rt\mlc\IS14     trace sysmac(mac) noloadhigh                     || goto error
 call bat\exec  %z_TraceMode% rt\mlc\IS14A
      if %ERRORLEVEL% NEQ 16 goto error
@@ -50,6 +50,15 @@ findstr /c:"EZ390E error 127" rt\mlc\IS14B.LOG > nul || goto error
 call bat\exec  %z_TraceMode% rt\mlc\IS14C
      if %ERRORLEVEL% NEQ 16 goto error
 findstr /c:"EZ390E error 128" rt\mlc\IS14C.LOG > nul || goto error
+call bat\exec  %z_TraceMode% rt\mlc\IS14E
+     if %ERRORLEVEL% NEQ 16 goto error
+findstr /c:"EZ390E error 127" rt\mlc\IS14E.LOG > nul || goto error
+call bat\exec  %z_TraceMode% rt\mlc\IS14F
+     if %ERRORLEVEL% NEQ 16 goto error
+findstr /c:"EZ390E error 128" rt\mlc\IS14F.LOG > nul || goto error
+call bat\exec  %z_TraceMode% rt\mlc\IS14G
+     if %ERRORLEVEL% NEQ 16 goto error
+findstr /c:"EZ390E error  18" rt\mlc\IS14G.LOG > nul || goto error
 
 call bat\asml  %z_TraceMode% rt\mlc\T714M1   trace sysmac(mac)                                || goto error
 call bat\asml  %z_TraceMode% rt\mlc\T714M2   trace sysmac(mac) rmode31                        || goto error
