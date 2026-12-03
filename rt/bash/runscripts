@@ -19,6 +19,11 @@ rtscript='rt/rt/BATCHZ.RT'
 export rtscript
 bash/asmlg demo/HELLO noloadhigh $sysmac 'test(rtscript)'
 
+# -- IS17 (#17): a long C'...' term in a test command must not overflow the stack
+rtscript='rt/rt/IS17.RT'
+export rtscript
+bash/asmlg demo/HELLO noloadhigh $sysmac 'test(rtscript)'
+
 # -- other test scripts
 rtscript='rt/rt/OPCD_DOS.RT'
 export rtscript

@@ -20,6 +20,9 @@ echo script ended RC=16 as expected
 rem -- test normal termination when z command is executed
 set  rtscript=rt\rt\BATCHZ.RT   && call bat\asmlg %z_TraceMode% demo\hello     sysmac(mac) noloadhigh test(rtscript)                     || goto error
 
+rem -- IS17 (#17): a long C'...' term in a test command must not overflow the stack
+set  rtscript=rt\rt\IS17.RT     && call bat\asmlg %z_TraceMode% demo\hello     sysmac(mac) noloadhigh test(rtscript)                     || goto error
+
 rem -- other test scripts
 set  rtscript=rt\rt\OPCD_DOS.RT && call bat\asmlg %z_TraceMode% rt\rt\OPCD_DOS sysmac(mac) noloadhigh test(rtscript) @rt\rt\OPCD_DOS.OPT || goto error
 

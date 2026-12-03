@@ -447,6 +447,7 @@ import javax.swing.JTextArea;
  * 2026-08-08 #807 Fix issues flagged by linter
  * 2026-08-27 #916 Missing break statements in case construct
  * 2026-12-03 PTL #17 Abort on a Java Error such as StackOverflowError, not hang
+ * 2026-12-03 PTL #17 Long quoted operand or C'..' term overflowed the stack in proto, exec and exp patterns
  *****************************************************/
 
 
@@ -1460,6 +1461,10 @@ public  class  mz390 {
          *   5.  ,      return commas for detecting null pos
          *   6.  space  return space for detecting  comments
          *   7.  return ( and ) to parse kw parm value (a,b)  RPI 223
+         * Quoted strings use a possessive loop so a long string // #17
+         * cannot overflow the stack; a doubled quote is only taken // #17
+         * when another quote follows, which keeps the matches of the // #17
+         * old backtracking form ([^']|(['][']))*['] unchanged. // #17
          * */
         try {
             proto_pattern = Pattern.compile(
@@ -1467,14 +1472,14 @@ public  class  mz390 {
                     + "|([&][(])"
                     + "|([&][a-zA-Z$@#_][a-zA-Z0-9$@#_]*[=]*)" // &var or &var= for keyword  RPI 253
                     + "|([0-9]+)"                        // number
-                    + "|([']([^']|(['][']))*['])"        // parm in quotes
+                    + "|([']([^']|(['][''])(?=[^']*+[']))*+['])"        // parm in quotes // #17
                     + "|([\\s/()',\\.\\+\\-\\*=])"       // operators and white space RPI181 (\\ for reg exp. opers)
                     + "|([dD]['])"                       // D' defined symbol test 0 or 1  RPI 336
                     + "|([iIkKlLnNoOsStT]['])"           // ?' prefix operators  RPI 481
                     + "|([bB]['][0|1]+['])"              // B'0110' binary self def. term
-                    + "|([cC][aAeE]*[']([^']|(['][']))+['])"    // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274
-                    + "|([cC][\"]([^\"]|([\"][\"]))+[\"])"    // C"ABCD" ascii self def. term   RPI73, 274
-                    + "|([cC][!]([^!]|([!][!]))+[!])"        // C"ABCD" ebcdic self def. term  RPI84, 274
+                    + "|([cC][aAeE]*[']([^']|(['][''])(?=[^']*+[']))++['])"    // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274 // #17
+                    + "|([cC][\"]([^\"]|([\"][\"])(?=[^\"]*+[\"]))++[\"])"    // C"ABCD" ascii self def. term   RPI73, 274 // #17
+                    + "|([cC][!]([^!]|([!][!])(?=[^!]*+[!]))++[!])"        // C"ABCD" ebcdic self def. term  RPI84, 274 // #17
                     + "|([xX]['][0-9a-fA-F]+['])"        // X'0F'   hex self defining term
                     + "|([a-zA-Z$@#_][a-zA-Z0-9$@#_]*)"   // symbol or logical operator (AND, OR, XOR, NOT, GT, LT etc.) // RPI 253
                       + "|([^',()\\s]+)"   // RPI 223, RPI 250 // any other text
@@ -1491,6 +1496,10 @@ public  class  mz390 {
          *   5.  ,      return commas for detecting null pos
          *   6.  space  return space for detecting  comments
          *   7.  return ( and ) to parse kw parm value (a,b)  RPI 223
+         * Quoted strings use a possessive loop so a long string // #17
+         * cannot overflow the stack; a doubled quote is only taken // #17
+         * when another quote follows, which keeps the matches of the // #17
+         * old backtracking form ([^']|(['][']))*['] unchanged. // #17
          * */
         try {
             exec_pattern = Pattern.compile(
@@ -1498,14 +1507,14 @@ public  class  mz390 {
                     + "|([&][(])"
                     + "|([&][a-zA-Z$@#_][a-zA-Z0-9$@#_]*[=]*)" // &var or &var= for keyword  RPI 253
                     + "|([0-9]+)"                        // number
-                    + "|([']([^']|(['][']))*['])"        // parm in quotes
+                    + "|([']([^']|(['][''])(?=[^']*+[']))*+['])"        // parm in quotes // #17
                     + "|([\\s/()',\\.\\+\\-\\*=;])"       // operators and white space RPI181 (\\ for reg exp. opers) add ";" RPI 640
                     + "|([dD]['])"                       // D' defined symbol test 0 or 1  RPI 336
                     + "|([iIkKlLnNoOsStT]['])"           // ?' prefix operators  RPI 481
                     + "|([bB]['][0|1]+['])"              // B'0110' binary self def. term
-                    + "|([cC][aAeE]*[']([^']|(['][']))+['])"    // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274
-                    + "|([cC][\"]([^\"]|([\"][\"]))+[\"])"    // C"ABCD" ascii self def. term   RPI73, 274
-                    + "|([cC][!]([^!]|([!][!]))+[!])"        // C"ABCD" ebcdic self def. term  RPI84, 274
+                    + "|([cC][aAeE]*[']([^']|(['][''])(?=[^']*+[']))++['])"    // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274 // #17
+                    + "|([cC][\"]([^\"]|([\"][\"])(?=[^\"]*+[\"]))++[\"])"    // C"ABCD" ascii self def. term   RPI73, 274 // #17
+                    + "|([cC][!]([^!]|([!][!])(?=[^!]*+[!]))++[!])"        // C"ABCD" ebcdic self def. term  RPI84, 274 // #17
                     + "|([xX]['][0-9a-fA-F]+['])"        // X'0F'   hex self defining term
                     + "|([a-zA-Z$@#_][a-zA-Z0-9$@#_]*)"   // symbol or logical operator (AND, OR, XOR, NOT, GT, LT etc.) // RPI 253
                     + "|([.]+)"   // RPI 223, RPI 250, RPI 805 // any other text
@@ -1557,6 +1566,10 @@ public  class  mz390 {
          *   5. nnnn   integer
          *   6. x      operator
          *   7. symbols and char strings
+         * Quoted strings use a possessive loop so a long string // #17
+         * cannot overflow the stack; a doubled quote is only taken // #17
+         * when another quote follows, which keeps the matches of the // #17
+         * old backtracking form ([^']|(['][']))*['] unchanged. // #17
          */
         try {
             exp_pattern = Pattern.compile(
@@ -1566,11 +1579,11 @@ public  class  mz390 {
                     + "|([0-9]+)"                             // number
                     + "|([dDiIkKlLnNoOsStT]['])"              // D' defined symbol test 0 or 1  RPI 336, RPI 434 RPI 481
                     + "|([bB]['][0|1]+['])"                   // B'0110' binary self def. term
-                    + "|([cC][']([^']|(['][']))+['])"         // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274, 1185
-                    + "|([cC][aA][']([^']|(['][']))+['])"         // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274, 1185
-                    + "|([cC][eE][']([^']|(['][']))+['])"         // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274, 1185
-                    + "|([cC][\"]([^\"]|([\"][\"]))+[\"])"    // C"ABCD" ascii self def. term   RPI73, 274
-                    + "|([cC][!]([^!]|([!][!]))+[!])"         // C"ABCD" ebcdic self def. term  RPI84, 274
+                    + "|([cC][']([^']|(['][''])(?=[^']*+[']))++['])"         // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274, 1185 // #17
+                    + "|([cC][aA][']([^']|(['][''])(?=[^']*+[']))++['])"         // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274, 1185 // #17
+                    + "|([cC][eE][']([^']|(['][''])(?=[^']*+[']))++['])"         // C'ABCD' ebcdic or ascii self def. term // RPI 270, 274, 1185 // #17
+                    + "|([cC][\"]([^\"]|([\"][\"])(?=[^\"]*+[\"]))++[\"])"    // C"ABCD" ascii self def. term   RPI73, 274 // #17
+                    + "|([cC][!]([^!]|([!][!])(?=[^!]*+[!]))++[!])"         // C"ABCD" ebcdic self def. term  RPI84, 274 // #17
                     + "|([xX]['][0-9a-fA-F]+['])"             // X'0F'   hex self defining term
                     + "|([a-zA-Z$@#_][a-zA-Z0-9$@#_]*)"       // symbol or logical operator (AND, OR, XOR, NOT, GT, LT etc.)
                     + "|([^'&]+)"  // RPI 268                            // string text

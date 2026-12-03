@@ -236,6 +236,7 @@ import javax.swing.Timer;
  * 2026-06-27 Issue #853 Test script lines with leading * sometimes marked as invalid command
  * 2026-07-11 Issue #865 Test run ends RC=0 even when test script does not run to completion
  * 2026-08-27 AFK   #916 Missing break statements in case construct
+ * 2026-12-03 PTL #17 Long C'..' test command term overflowed the stack in test_pattern
  *****************************************************/
 
 
@@ -1622,11 +1623,17 @@ public class sz390 implements Runnable {
      */
     public void init_test() {
 
+        /*
+         * Quoted strings use a possessive loop so a long string // #17
+         * cannot overflow the stack; a doubled quote is only taken // #17
+         * when another quote follows, which keeps the matches of the // #17
+         * old backtracking form ([^']|(['][']))*['] unchanged. // #17
+         */
         try {
             test_pattern = Pattern.compile(
                 "([bB]['][0|1]+['])"                   // sdt
-                + "|([cC][']([^']|(['][']))*['])"      // sdt ebcdic
-                + "|([cC][\"]([^\"]|([\"][\"]))*[\"])" // sdt ascii
+                + "|([cC][']([^']|(['][''])(?=[^']*+[']))*+['])"      // sdt ebcdic // #17
+                + "|([cC][\"]([^\"]|([\"][\"])(?=[^\"]*+[\"]))*+[\"])" // sdt ascii // #17
                 + "|([fF]['][-]*[0-9]+['])"            // sdt
                 + "|([hH]['][-]*[0-9]+['])"            // sdt
                 + "|([xX]['][0-9a-fA-F]+['])"          // sdt

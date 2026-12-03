@@ -238,6 +238,13 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
+    void test_IS17B() { // long terms that are not valid end with 8 ordinary errors, not an abort; a hang is killed after cmdTimeMs
+        int rc = this.asm(basePath("rt", "mlc", "IS17B"), *options)
+        this.printOutput()
+        assert rc == 12
+        assert fileData.get('ERR').readLines().any { it.contains('FID=  1 ERR=   8 ') }, "IS17B.ERR does not report 8 errors"
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()

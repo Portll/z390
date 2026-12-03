@@ -40,6 +40,9 @@ fc rt\mlc\IS704.ERR.flt rt\mlc\IS704.TF1 > nul || goto error
 del rt\mlc\IS704.ERR.flt
 call bat\asm   %z_TraceMode% rt\mlc\IS943    trace sysmac(mac)                                || goto error
 call bat\asm   %z_TraceMode% rt\mlc\IS17     trace sysmac(mac)                                || goto error
+call bat\asm   %z_TraceMode% rt\mlc\IS17B    trace sysmac(mac)
+     if %ERRORLEVEL% NEQ 12 goto error
+findstr /c:"FID=  1 ERR=   8 " rt\mlc\IS17B.ERR > nul || goto error
 
 call bat\asml  %z_TraceMode% rt\mlc\T714M1   trace sysmac(mac)                                || goto error
 call bat\asml  %z_TraceMode% rt\mlc\T714M2   trace sysmac(mac) rmode31                        || goto error

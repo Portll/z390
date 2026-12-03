@@ -22,6 +22,15 @@ class RunScripts extends z390Test {
     }
 
     @Test
+    // IS17 (#17): a long C'...' term in a test command must not overflow the stack; V commands check memory
+    void test_IS17() {
+        env = ['RTSCRIPT': basePath('rt', 'rt', "IS17.RT")]
+        int rc = this.asmlg(basePath("demo", "HELLO"), *options, "test(RTSCRIPT)")
+        this.printOutput()
+        assert rc == 0
+    }
+
+    @Test
     void test_OPCD_DOS() {
         env = ['RTSCRIPT': basePath('rt', 'rt', "OPCD_DOS.RT")]
         int rc = this.asmlg(basePath("rt", "rt", "OPCD_DOS"), *options, "@${basePath("rt", "rt", "OPCD_DOS.OPT")}", "test(RTSCRIPT)")

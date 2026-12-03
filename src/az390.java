@@ -451,6 +451,7 @@ import javax.swing.JTextArea;
  * 2026-12-03 PTL #17 Let the JVM end if the mz390 thread dies while az390 waits
  * 2026-12-03 PTL #17 Abort on a Java Error in the az390 thread and always release mz390
  * 2026-12-03 PTL #17 Long C'..' term overflowed the stack in exp_pattern
+ * 2026-12-03 PTL #17 Number with many periods overflowed the stack in exp_pattern
  *****************************************************/
 
 
@@ -1554,10 +1555,12 @@ public  class  az390 implements Runnable {
          * cannot overflow the stack; a doubled quote is only taken // #17
          * when another quote follows, which keeps the matches of the // #17
          * old backtracking form ([^']|(['][']))*['] unchanged. // #17
+         * The fp/int loops are possessive too; nothing after them // #17
+         * can fail, so they match what the greedy loops matched. // #17
          */
         try {
             exp_pattern = Pattern.compile(
-                "([0-9]+([.][0-9]*)*([eE]([\\+]|[\\-])*[0-9]+)*)" // RPI 232 fp/int
+                "([0-9]+([.][0-9]*+)*+([eE]([\\+]|[\\-])*+[0-9]+)*+)" // RPI 232 fp/int // #17
               + "|([\\s,'\\+\\-\\*\\/\\(\\)=])"         // RPI 159, RPI181
               + "|([bB]['][0|1]+['])"                   // sdt B'01'
               + "|([cC][aAeE]*[']([^']|(['][''])(?=[^']*+[']))*+['])"  // ebcdic/ascii mode //RPI 270 // #17
