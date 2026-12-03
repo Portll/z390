@@ -184,7 +184,7 @@ be expected to be completely up-to-date. In case of doubt, consult the java code
 |  14 | I/O error on obj read - {exception}                                                                                 | lz390.java    |
 |  14 | parm pattern errror - {exception}                                                                                   | tz390.java    |
 |  15 | Permission to write log in current directory denied                                                                 | z390.java     |
-|  15 | getmain for svc 8 load failed - PGM={pgm_name}LEN={load_code_len}                                                   | sz390.java    |
+|  15 | getmain for svc 8 load failed - PGM={load_pgm_name} LEN={load_code_len}                                             | sz390.java    |
 |  15 | maximum global ESDS exceeded                                                                                        | lz390.java    |
 |  15 | trace file close failed {exception}                                                                                 | tz390.java    |
 |  16 | editor not found - {z390_editor}                                                                                    | z390.java     |
@@ -577,13 +577,13 @@ be expected to be completely up-to-date. In case of doubt, consult the java code
 | 118 | invalid ascii source line {line_number} in {path}                                                                   | az390.java    |
 | 118 | maximum prn file size exceeded                                                                                      | az390.java    |
 | 118 | opcode key table error - aborting                                                                                   | mz390.java    |
-| 119 | invalid RLD length in load module -{pgm_name} at offset {hex}                                                       | sz390.java    |
+| 119 | invalid RLD length in load module - {load_pgm_name} at offset {hex}                                                 | sz390.java    |
 | 119 | macro index table exceeded                                                                                          | mz390.java    |
 | 119 | maximum bal file size exceeded                                                                                      | mz390.java    |
 | 119 | maximum obj file size exceeded                                                                                      | az390.java    |
-| 120 | loader 2 byte RLD address{hex} too high in - {pgm_name}                                                             | sz390.java    |
+| 120 | loader 2 byte RLD address {hex} too high in - {load_pgm_name}                                                       | sz390.java    |
 | 120 | maximum pch file size exceeded                                                                                      | mz390.java    |
-| 121 | loader 3 byte RLD address too high in - {pgm_name}                                                                  | sz390.java    |
+| 121 | loader 3 byte RLD address too high in - {load_pgm_name}                                                             | sz390.java    |
 | 122 | DC field length out of range {dc_len}                                                                               | az390.java    |
 | 122 | duplicate lcl system variable - {sys_name}                                                                          | mz390.java    |
 | 122 | extra parameter found - {exp_text_fragment}                                                                         | az390.java    |
