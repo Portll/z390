@@ -450,6 +450,7 @@ import javax.swing.JTextArea;
  * 2026-10-04 AFK #943 Error 188 First EQU change
  * 2026-12-03 PTL #17 Let the JVM end if the mz390 thread dies while az390 waits
  * 2026-12-03 PTL #17 Abort on a Java Error in the az390 thread and always release mz390
+ * 2026-12-03 PTL #17 Long C'..' term overflowed the stack in exp_pattern
  *****************************************************/
 
 
@@ -1549,15 +1550,19 @@ public  class  az390 implements Runnable {
          *   2. USING label.
          *   3. symbols
          *   4. + - * / ( ) L'
+         * Quoted strings use a possessive loop so a long string // #17
+         * cannot overflow the stack; a doubled quote is only taken // #17
+         * when another quote follows, which keeps the matches of the // #17
+         * old backtracking form ([^']|(['][']))*['] unchanged. // #17
          */
         try {
             exp_pattern = Pattern.compile(
                 "([0-9]+([.][0-9]*)*([eE]([\\+]|[\\-])*[0-9]+)*)" // RPI 232 fp/int
               + "|([\\s,'\\+\\-\\*\\/\\(\\)=])"         // RPI 159, RPI181
               + "|([bB]['][0|1]+['])"                   // sdt B'01'
-              + "|([cC][aAeE]*[']([^']|(['][']))*['])"  // ebcdic/ascii mode //RPI 270
-              + "|([cC][!]([^!]|([!][!]))*[!])"         // ebcdic always
-              + "|([cC][\"]([^\"]|([\"][\"]))*[\"])"    // ascii always
+              + "|([cC][aAeE]*[']([^']|(['][''])(?=[^']*+[']))*+['])"  // ebcdic/ascii mode //RPI 270 // #17
+              + "|([cC][!]([^!]|([!][!])(?=[^!]*+[!]))*+[!])"         // ebcdic always // #17
+              + "|([cC][\"]([^\"]|([\"][\"])(?=[^\"]*+[\"]))*+[\"])"    // ascii always // #17
               + "|([xX]['][0-9a-fA-F]+['])"             // sdt X'1F'
               + "|([iIlLsS]['])"                        // length op RPI9 RPI 790 add I',S' ops
               + "|([a-zA-Z$@#_][a-zA-Z0-9$@#_]*[\\.]?)" // labeled using or symbol RPI 253
