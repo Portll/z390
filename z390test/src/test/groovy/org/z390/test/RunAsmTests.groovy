@@ -232,6 +232,12 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
+    void test_IS15() { // just assemble - (5000)'AB' must not overrun the duplication buffer
+        int rc = this.asm(basePath("rt", "mlc", "IS15"), *options)
+        this.printOutput()
+        assert rc == 0
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()

@@ -345,6 +345,7 @@ import javax.swing.JTextArea;
  * 2025-10-11 AFK #656 Change architecture level constants to an enum
  * 2025-02-15 AFK      Fix/Add javadoc comments
  * 2026-08-08 #807 Fix issues flagged by linter
+ * 2026-12-03 PTL #15 Size get_dup_string buffer by total chars, not dup count
  *****************************************************/
 
 
@@ -6832,23 +6833,24 @@ public  class  tz390 {
     /**
      * return string with text duplicated
      * dup_count times
+     * text.length() * dup_count must not exceed Integer.MAX_VALUE // #15
      * @param text - input text to be duplicated
      * @param dup_count - nr of duplications to produce
      * @return String - duplicated input text
      */
     public String get_dup_string(String text,int dup_count) {
 
-        if (dup_count <= 0) {
+        if (dup_count <= 0 || text.length() == 0) { // #15
             return ""; // RPI 774
         }
-        if (dup_char_len < dup_count) {
-            dup_char_len = dup_count;
+        int tot_char = text.length() * dup_count; // #15 caller ensures no int overflow
+        if (dup_char_len < tot_char) { // #15 buffer holds all chars, not dup_count
+            dup_char_len = tot_char; // #15
             if (dup_char_len < 4096) {
                 dup_char_len = 4096;
             }
             dup_char = new char[dup_char_len];
         }
-        int tot_char = text.length() * dup_count;
         if (text.length() == 1) {
             Arrays.fill(dup_char,0,dup_count,text.charAt(0));
         } else {

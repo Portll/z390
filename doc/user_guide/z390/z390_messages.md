@@ -843,6 +843,7 @@ be expected to be completely up-to-date. In case of doubt, consult the java code
 | 295 | local setc subscripted scalar error - {lcl_set_name}                                                                | mz390.java    |
 | 296 | global setc subscripted scalar error - {lcl_set_name}                                                               | mz390.java    |
 | 297 | local seta subscripted scalar error - {lcl_set_name}                                                                | mz390.java    |
+| 298 | duplicated string length exceeds maximum - ({dup_count})'...' with length {text_length}                             | mz390.java    |
 | 773 | ? detected in entry {op_tables}                                                                                     | tz390.java    |
 | 777 | Instruction length={instruction_length} mismatch ({op_type_len}) for opcode definition {op_tables}                  | tz390.java    |
 | 778 | OPTABLE({opt_optable}) incompatible with MACHINE({opt_machine})                                                     | tz390.java    |

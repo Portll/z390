@@ -1,0 +1,40 @@
+**********************************************************************
+* z390 - Mainframe assembler emulator and run-time engine
+* Copyright (C) 2026 z390 Assembler LLC
+*
+* This file is part of z390.
+*
+* z390 is free software; you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation; either version 2 of the License, or
+* (at your option) any later version.
+* z390 is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program; if not, see https://www.gnu.org/licenses.
+**********************************************************************
+*
+* Regression test for issue #15: a duplication factor applied to a
+* multi-character string sized the work buffer by the factor alone,
+* so (5000)'AB' needed 10000 characters in a 5000 character buffer
+* and mz390 failed with ArrayIndexOutOfBoundsException.
+* The test passes when it assembles with return code 0.
+*
+IS15     CSECT
+&X       SETC  (5000)'AB'
+&L       SETA  K'&X
+         AIF   (&L NE 10000).BADLEN
+         AIF   ('&X'(1,2) NE 'AB').BADVAL
+         AIF   ('&X'(9999,2) NE 'AB').BADVAL
+* a smaller result must reuse the larger buffer correctly
+&Y       SETC  (3)'XYZ'
+         AIF   ('&Y' NE 'XYZXYZXYZ').BADVAL
+         AGO   .DONE
+.BADLEN  MNOTE 12,'IS15 duplicated length is &L, expected 10000'
+         AGO   .DONE
+.BADVAL  MNOTE 12,'IS15 duplicated string has wrong content'
+.DONE    ANOP
+         END
