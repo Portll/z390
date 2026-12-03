@@ -48,6 +48,15 @@ popd
 rem #12 the same file passed explicitly with @ is applied: MNOTE 16
 call bat\asm   %z_TraceMode% rt\mlc\IS12     @rt\mlc\IS12CWD\z390.OPT notiming
      if %ERRORLEVEL% NEQ 16 goto error
+rem #12 z390.OPT in the install directory is applied, also when the jar path has .. as the launchers pass it
+set z_IS12dir=%TEMP%\IS12INST%RANDOM%
+mkdir %z_IS12dir%\bat
+copy /y z390.jar %z_IS12dir%\ > nul
+copy /y rt\mlc\IS12CWD\z390.OPT %z_IS12dir%\ > nul
+java -classpath %z_IS12dir%\bat\..\z390.jar mz390 rt\mlc\IS12 notiming
+set z_IS12rc=%ERRORLEVEL%
+rmdir /s /q %z_IS12dir%
+     if %z_IS12rc% NEQ 16 goto error
 
 call bat\asml  %z_TraceMode% rt\mlc\T714M1   trace sysmac(mac)                                || goto error
 call bat\asml  %z_TraceMode% rt\mlc\T714M2   trace sysmac(mac) rmode31                        || goto error

@@ -4858,17 +4858,20 @@ public  class  tz390 {
         } else {
             abort_error(5,"missing file option");
         }
-        String install_opt = jar_file_dir() + File.separator + "z390.OPT"; // #12 install dir, never cwd
+        String install_dir = jar_file_dir(); // #12 install dir, never cwd; null if unknown
+        String install_opt = install_dir + File.separator + "z390.OPT"; // #12
         try { // #12 warn about a z390.OPT in cwd that is no longer read
             File cur_opt = new File(dir_cur + "z390.OPT").getCanonicalFile(); // #12
-            if (cur_opt.isFile() && !cur_opt.equals(new File(install_opt).getCanonicalFile())) { // #12
-                System.out.println("TZ390W ignoring " + cur_opt.getPath() + " - default options are read from " + install_opt); // #12
+            if (cur_opt.isFile() && (install_dir == null || !cur_opt.equals(new File(install_opt).getCanonicalFile()))) { // #12
+                System.out.println("TZ390W ignoring " + cur_opt.getPath() + " - default options are read from " + (install_dir == null ? "install directory only" : install_opt)); // #12
             } // #12
         } catch (IOException e) { // #12
             // #12 warning only; never fatal
         } // #12
-        prevoptfilename = install_opt; // #12
-        process_options_file(install_opt,false); // RPI 1156 optional opt init #12
+        if (install_dir != null) { // #12 no default options if install dir unknown
+            prevoptfilename = install_opt; // #12
+            process_options_file(install_opt,false); // RPI 1156 optional opt init #12
+        } // #12
         String token = null;
         int index1 = 1;
         while (index1 < args.length) {
@@ -7217,17 +7220,24 @@ public  class  tz390 {
      * Return the directory containing the jar file
      * (Contributed by Martin Ward)
      * <p>                                                                         // #12
-     * Uses the first class path entry; a relative jar name is resolved          // #12
-     * against the current directory; a class directory is returned as is.      // #12
-     * @return String - absolute path to directory of executing jar file         // #12
+     * Uses the location tz390.class was loaded from, not the class path, so   // #12
+     * other class path entries and the current directory never count.         // #12
+     * The path is canonical: no .. and symbolic links resolved.               // #12
+     * A class directory (no jar) is returned as is.                            // #12
+     * @return String - canonical directory of executing jar file, or null     // #12
+     *                  if it cannot be determined                              // #12
      */
     public String jar_file_dir() {
 
-        File path = new File(System.getProperty("java.class.path").split(File.pathSeparator)[0]).getAbsoluteFile(); // #12
-        if (path.isDirectory()) { // #12 classes directory, no jar
-            return path.getPath(); // #12
+        try { // #12
+            File path = new File(tz390.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getCanonicalFile(); // #12
+            if (path.isDirectory()) { // #12 classes directory, no jar
+                return path.getPath(); // #12
+            } // #12
+            return path.getParent(); // #12 directory containing the jar
+        } catch (Exception e) { // #12 URISyntaxException, SecurityException, IOException, no code source
+            return null; // #12 caller then loads no default options, never cwd
         } // #12
-        return path.getParent(); // #12 directory containing the jar
     }
 
 

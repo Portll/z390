@@ -35,6 +35,9 @@ bash/asm   rt/mlc/IS943 trace noloadhigh $sysmac
 (cd rt/mlc/IS12CWD && ../../../bash/asm ../IS12 notiming)
 # #12 the same file passed explicitly with @ is applied: MNOTE 16
 rc=0; bash/asm rt/mlc/IS12 @rt/mlc/IS12CWD/z390.OPT notiming || rc=$?; test $rc -eq 16
+# #12 z390.OPT in the install directory is applied, also when the jar path has .. as the launchers pass it
+is12dir=$(mktemp -d); mkdir $is12dir/bash; cp z390.jar rt/mlc/IS12CWD/z390.OPT $is12dir/
+rc=0; java -classpath $is12dir/bash/../z390.jar mz390 rt/mlc/IS12 notiming || rc=$?; rm -rf $is12dir; test $rc -eq 16
 
 bash/asml  rt/mlc/T714M1                 $sysmac
 bash/asml  rt/mlc/T714M2 rmode31         $sysmac

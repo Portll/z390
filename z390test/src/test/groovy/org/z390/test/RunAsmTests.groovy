@@ -241,6 +241,25 @@ class RunAsmTests extends z390Test {
         int rc = this.asm(basePath("rt", "mlc", "IS12"), "@${basePath("rt", "mlc", "IS12CWD", "z390.OPT")}", 'notiming')
         this.printOutput()
         assert rc == 16, "z390.OPT passed with @ was not applied"
+        // z390.OPT in the install directory is applied, also when the jar path has .. as the launchers pass it
+        File installDir = File.createTempDir()
+        try {
+            new File(installDir, "bat").mkdir()
+            new File(installDir, "z390.jar").bytes = new File(basePath('z390.jar')).bytes
+            new File(installDir, "z390.OPT").text = new File(basePath("rt", "mlc", "IS12CWD", "z390.OPT")).text
+            String jarPath = [installDir.path, "bat", "..", "z390.jar"].join(File.separator)
+            cmd = ["java", "-classpath", jarPath, 'mz390', basePath("rt", "mlc", "IS12"), 'notiming']
+            proc = cmd.execute(this.getEnvList(), new File(basePath()))
+            sout = new StringBuilder()
+            serr = new StringBuilder()
+            proc.consumeProcessOutput(sout, serr)
+            proc.waitForOrKill(this.cmdTimeMs)
+            this.stdout += sout
+            this.stderr += serr
+            assert proc.exitValue() == 16, "z390.OPT in install directory ${jarPath} was not applied"
+        } finally {
+            installDir.deleteDir()
+        }
     }
     @Test
     void test_IS943() { // just assemble - no linkage or execution needed for this test
