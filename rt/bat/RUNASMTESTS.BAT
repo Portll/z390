@@ -59,6 +59,20 @@ findstr /c:"EZ390E error 128" rt\mlc\IS14F.LOG > nul || goto error
 call bat\exec  %z_TraceMode% rt\mlc\IS14G
      if %ERRORLEVEL% NEQ 16 goto error
 findstr /c:"EZ390E error  18" rt\mlc\IS14G.LOG > nul || goto error
+rem IS27 writes bad load modules IS27A-D; loader errors must name the module, not IS27
+call bat\asmlg %z_TraceMode% rt\mlc\IS27     trace sysmac(mac) noloadhigh                     || goto error
+call bat\exec  %z_TraceMode% rt\mlc\IS27 PARM(A)
+     if %ERRORLEVEL% NEQ 16 goto error
+findstr /c:"EZ390E error 119 invalid RLD length in load module - IS27A " rt\mlc\IS27.LOG > nul || goto error
+call bat\exec  %z_TraceMode% rt\mlc\IS27 PARM(B)
+     if %ERRORLEVEL% NEQ 16 goto error
+findstr /c:"EZ390E error 120 loader 2 byte RLD address 00000004 too high in - IS27B" rt\mlc\IS27.LOG > nul || goto error
+call bat\exec  %z_TraceMode% rt\mlc\IS27 PARM(C)
+     if %ERRORLEVEL% NEQ 16 goto error
+findstr /c:"EZ390E error 121 loader 3 byte RLD address too high in - IS27C" rt\mlc\IS27.LOG > nul || goto error
+call bat\exec  %z_TraceMode% rt\mlc\IS27 PARM(D)
+     if %ERRORLEVEL% NEQ 16 goto error
+findstr /c:"EZ390E error  15 getmain for svc 8 load failed - PGM=IS27D LEN=" rt\mlc\IS27.LOG > nul || goto error
 
 call bat\asml  %z_TraceMode% rt\mlc\T714M1   trace sysmac(mac)                                || goto error
 call bat\asml  %z_TraceMode% rt\mlc\T714M2   trace sysmac(mac) rmode31                        || goto error

@@ -45,6 +45,16 @@ bash/exec  rt/mlc/IS14F || test $? -eq 16
 grep -q 'EZ390E error 128' rt/mlc/IS14F.LOG || exit 1
 bash/exec  rt/mlc/IS14G || test $? -eq 16
 grep -q 'EZ390E error  18' rt/mlc/IS14G.LOG || exit 1
+# IS27 writes bad load modules IS27A-D; loader errors must name the module, not IS27
+bash/asmlg rt/mlc/IS27  trace noloadhigh $sysmac
+bash/exec  rt/mlc/IS27 'PARM(A)' || test $? -eq 16
+grep -qF 'EZ390E error 119 invalid RLD length in load module - IS27A ' rt/mlc/IS27.LOG || exit 1
+bash/exec  rt/mlc/IS27 'PARM(B)' || test $? -eq 16
+grep -qF 'EZ390E error 120 loader 2 byte RLD address 00000004 too high in - IS27B' rt/mlc/IS27.LOG || exit 1
+bash/exec  rt/mlc/IS27 'PARM(C)' || test $? -eq 16
+grep -qF 'EZ390E error 121 loader 3 byte RLD address too high in - IS27C' rt/mlc/IS27.LOG || exit 1
+bash/exec  rt/mlc/IS27 'PARM(D)' || test $? -eq 16
+grep -qF 'EZ390E error  15 getmain for svc 8 load failed - PGM=IS27D LEN=' rt/mlc/IS27.LOG || exit 1
 
 bash/asml  rt/mlc/T714M1                 $sysmac
 bash/asml  rt/mlc/T714M2 rmode31         $sysmac

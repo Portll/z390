@@ -262,6 +262,28 @@ class RunAsmTests extends z390Test {
         assert this.fileData['LOG'].contains("EZ390E error  18"), "short load module file not rejected"
     }
     @Test
+    void test_IS27() { // IS27 writes bad load modules IS27A-D; loader errors must name the module, not IS27
+        int rc = this.asmlg(basePath("rt", "mlc", "IS27"), *options)
+        this.printOutput()
+        assert rc == 0
+        rc = this.ez390(basePath("rt", "mlc", "IS27"), 'PARM(A)')
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 119 invalid RLD length in load module - IS27A "), "error does not name IS27A"
+        rc = this.ez390(basePath("rt", "mlc", "IS27"), 'PARM(B)')
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 120 loader 2 byte RLD address 00000004 too high in - IS27B"), "error does not name IS27B"
+        rc = this.ez390(basePath("rt", "mlc", "IS27"), 'PARM(C)')
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error 121 loader 3 byte RLD address too high in - IS27C"), "error does not name IS27C"
+        rc = this.ez390(basePath("rt", "mlc", "IS27"), 'PARM(D)')
+        this.printOutput()
+        assert rc == 16
+        assert this.fileData['LOG'].contains("EZ390E error  15 getmain for svc 8 load failed - PGM=IS27D LEN="), "error does not name IS27D"
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()

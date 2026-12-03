@@ -238,6 +238,7 @@ import javax.swing.Timer;
  * 2026-08-27 AFK   #916 Missing break statements in case construct
  * 2026-12-03 PTL #14 Reject load module RLD offsets and entry point outside the module
  * 2026-12-03 PTL #14 Reject empty or short load module code and negative RLD count
+ * 2026-12-03 PTL #27 Name the module being loaded in loader errors; close alias file
  *****************************************************/
 
 
@@ -1907,6 +1908,7 @@ public class sz390 implements Runnable {
             if (z390_file.length() <= 10) {
                 z390_file.seek(0);
                 load_pgm_name = z390_file.readLine().toUpperCase();
+                z390_file.close(); // #27 alias file is not used again
                 load_file_name = tz390.find_file_name(load_pgm_dir,load_pgm_name,load_pgm_type,tz390.dir_cur);
                 if (load_file_name == null) {
                     abort_error(118,"ALIAS LOAD FAILED FOR " + load_pgm_name);
@@ -1949,7 +1951,7 @@ public class sz390 implements Runnable {
                 z390_file.readFully(pz390.mem_byte,load_code_load,load_code_len); // #14 short file is an error
                 load_code_ent = load_code_ent + load_code_load;
             } else {
-                abort_error(15,"getmain for svc 8 load failed - PGM=" + tz390.pgm_name + "LEN=" + load_code_len);
+                abort_error(15,"getmain for svc 8 load failed - PGM=" + load_pgm_name + " LEN=" + load_code_len); // #27
             }
             svc_load_rlds();
             z390_file.close();
@@ -1997,7 +1999,7 @@ public class sz390 implements Runnable {
                         abort_error(120,"loader 2 byte RLD address "
                                         + tz390.get_hex(rld_loc,8)
                                         + " too high in - "
-                                        + tz390.pgm_name); // RPI 2225
+                                        + load_pgm_name); // RPI 2225 #27
                     }
                     pz390.mem.position(load_code_load + rld_loc);
                     pz390.mem.putShort((short)(rld_field));
@@ -2008,7 +2010,7 @@ public class sz390 implements Runnable {
                     rld_field = (rld_field >>> 8) + load_code_load;
                     if (rld_field > 0xffffff) { // RPI 894
                         abort_error(121,"loader 3 byte RLD address too high in - "
-                                        + tz390.pgm_name);
+                                        + load_pgm_name); // #27
                     }
                     pz390.mem.position(load_code_load + rld_loc);
                     pz390.mem.putShort((short)(rld_field >>> 8));
@@ -2031,7 +2033,7 @@ public class sz390 implements Runnable {
                     break;
                 default:
                     abort_error(119,"invalid RLD length in load module - "
-                                    + tz390.pgm_name
+                                    + load_pgm_name // #27
                                     + " at offset "
                                     + tz390.get_hex(rld_loc,8)); // RPI 2225
                 }
@@ -2080,7 +2082,7 @@ public class sz390 implements Runnable {
                     load_code_load = load_code_load | pz390.psw_amode31_bit;
                 }
             } else {
-                abort_error(15,"getmain for svc 8 load failed - PGM=" + tz390.pgm_name + "LEN=" + load_code_len);
+                abort_error(15,"getmain for svc 8 load failed - PGM=" + load_pgm_name + " LEN=" + load_code_len); // #27
             }
             z390_file.close();
             add_cde();
