@@ -452,6 +452,7 @@ import javax.swing.JTextArea;
  * 2026-12-03 PTL #17 Abort on a Java Error in the az390 thread and always release mz390
  * 2026-12-03 PTL #17 Long C'..' term overflowed the stack in exp_pattern
  * 2026-12-03 PTL #17 Number with many periods overflowed the stack in exp_pattern
+ * 2026-12-03 PTL #17 Free a heap reserve before an abort on OutOfMemoryError and halt if it fails
  *****************************************************/
 
 
@@ -610,6 +611,8 @@ public  class  az390 implements Runnable {
     /** variable      */ String parm_name = null;
     /** variable      */ String parm_value = null;
     /** variable      */ int bal_line_index = 1; // current mac line index
+    /** heap freed on OutOfMemoryError so the abort can allocate - #17 */ byte[] oom_reserve = null; // #17
+    /** longest BAL line text kept for an abort on OutOfMemoryError - #17 */ static final int OOM_TEXT_MAX = 200; // #17
     /** variable      */ Pattern exp_pattern   = null;
     /** variable      */ Matcher exp_match     = null;
     /** variable      */ Pattern label_pattern = null;
@@ -1305,6 +1308,8 @@ public  class  az390 implements Runnable {
                 if (tz390.opt_trap) { // RPI 423 // #17
                     try { // #17
                         process_az390(); // #17
+                    } catch (OutOfMemoryError e) { // #17
+                        abort_oom(158, e); // #17
                     } catch (Throwable e) { // #17 also abort on Error such as StackOverflowError
                         abort_error(158, "internal system exception - " + e.toString()); // #17
                     } // #17
@@ -1355,9 +1360,12 @@ public  class  az390 implements Runnable {
      */
     private void process_az390() {
         if (tz390.opt_trap) {
+            oom_reserve = new byte[1 << 20]; // #17 1 MB for abort_oom
             try {
                 load_bal();
                 process_bal();
+            } catch (OutOfMemoryError e) { // #17
+                abort_oom(79, e); // #17
             } catch (Throwable e) { // #17 also abort on Error such as StackOverflowError
                 abort_error(79, "internal system exception - " + e.toString());
             }
@@ -8343,6 +8351,34 @@ public  class  az390 implements Runnable {
         } else {
             xref_file_line = "";
         }
+    }
+
+
+
+    /**
+     * #17 abort on OutOfMemoryError.
+     * Free oom_reserve first so the abort path can allocate,
+     * and shorten the current BAL line text, which the abort
+     * message and listing repeat. If the abort still fails,
+     * halt the JVM with return code 16 so the assembly ends.
+     *
+     * @param error error number
+     * @param e     the OutOfMemoryError caught
+     */
+    private void abort_oom(int error, OutOfMemoryError e) { // #17
+        oom_reserve = null; // #17
+        try { // #17
+            if (bal_line_text != null // #17
+                && bal_line_index >= 0 // #17
+                && bal_line_index < bal_line_text.length // #17
+                && bal_line_text[bal_line_index] != null // #17
+                && bal_line_text[bal_line_index].length() > OOM_TEXT_MAX) { // #17
+                bal_line_text[bal_line_index] = bal_line_text[bal_line_index].substring(0, OOM_TEXT_MAX) + "..."; // #17
+            } // #17
+            abort_error(error, "internal system exception - " + e.toString()); // #17
+        } catch (Throwable t) { // #17 the abort itself failed
+            Runtime.getRuntime().halt(16); // #17 ends mz390 too
+        } // #17
     }
 
 
