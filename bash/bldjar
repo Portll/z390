@@ -17,7 +17,7 @@ if [ ! -f ../build/checkstyle/checkstyle-all.jar ]; then
     exit 1
 fi
 if ! ./getcheckstyle --verify; then
-    echo "bldjar: Checkstyle jar does not match the version pinned in src/checkstyle.xml"
+    echo "bldjar: Checkstyle jar failed verification against the version and SHA-256 checksum pinned in src/checkstyle.xml"
     exit 1
 fi
 java -jar ../build/checkstyle/checkstyle-all.jar --version

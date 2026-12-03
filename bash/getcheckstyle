@@ -39,22 +39,31 @@ want_sha=$(
     tr -d '\r' < "${config_file}" \
     | sed -n "s/^[[:space:]]*<metadata name=\"${sha_name}\" value=\"\\([0-9a-f]\\{64\\}\\)\"\\/>[[:space:]]*$/\\1/p"
 )
-if [ -z "${want_sha}" ] || [ "${#want_sha}" -ne 64 ]; then
+if [ -z "${want_sha}" ]; then
     echo "getcheckstyle: pinned SHA-256 not found in ${config_file}" >&2
     echo "Expected one line: <metadata name=\"${sha_name}\" value=\"<64 lowercase hex digits>\"/>" >&2
+    exit 1
+fi
+case "${want_sha}" in
+    *$'\n'*)
+        echo "getcheckstyle: multiple ${sha_name} metadata lines in ${config_file}" >&2
+        exit 1
+        ;;
+esac
+
+# Find a SHA-256 tool before doing anything that needs one
+if command -v sha256sum > /dev/null 2>&1; then
+    sha_cmd="sha256sum"
+elif command -v shasum > /dev/null 2>&1; then
+    sha_cmd="shasum -a 256"
+else
+    echo "getcheckstyle: neither sha256sum nor shasum is available to check the jar" >&2
     exit 1
 fi
 
 # file_sha256 FILE: print the SHA-256 of FILE as lowercase hex
 file_sha256() {
-    if command -v sha256sum > /dev/null 2>&1; then
-        sha256sum "$1" | cut -d ' ' -f 1
-    elif command -v shasum > /dev/null 2>&1; then
-        shasum -a 256 "$1" | cut -d ' ' -f 1
-    else
-        echo "getcheckstyle: neither sha256sum nor shasum is available" >&2
-        return 1
-    fi
+    ${sha_cmd} "$1" | cut -d ' ' -f 1
 }
 
 have=""
@@ -92,12 +101,13 @@ fi
 
 jar_url="https://github.com/checkstyle/checkstyle/releases/download/${tag}/${tag}-all.jar"
 tmp_file="${out_file}.tmp"
+# Remove the partial or rejected download on every exit path
+trap 'rm -f "${tmp_file}"' EXIT
 
 echo "Downloading linter ${tag} from checkstyle repository on github.com..."
 curl -fL --retry 3 -o "${tmp_file}" "${jar_url}"
 got_sha=$(file_sha256 "${tmp_file}")
 if [ "${got_sha}" != "${want_sha}" ]; then
-    rm -f "${tmp_file}"
     echo "getcheckstyle: downloaded ${tag}-all.jar SHA-256 ${got_sha} does not match pin ${want_sha}" >&2
     exit 1
 fi

@@ -41,7 +41,7 @@ if %z_ReturnCode% NEQ 0 (echo %0 ERROR: text file check failed
                          goto return
                          )
 
-rem download/update linter jar (version is pinned in src\checkstyle.xml)
+rem download/update linter jar (version and SHA-256 checksum are pinned in src\checkstyle.xml)
 if not exist "build\checkstyle" mkdir build\checkstyle
 if /I %z_all% == Y powershell -NoProfile -ExecutionPolicy Bypass -File "bat\GetCheckStyle.ps1"
 if not exist "build\checkstyle\checkstyle-all.jar" goto no_linter || rem failed upgrade is no problem (hopefully) - but missing jar is
@@ -126,7 +126,7 @@ set z_ReturnCode=8
 goto return
 
 :wrong_linter
-echo linter tool CheckStyle version does not match src\checkstyle.xml - run with *All argument (or upgrade manually)
+echo linter tool CheckStyle failed verification against the version and SHA-256 checksum in src\checkstyle.xml - run with *All argument (or upgrade manually)
 set z_ReturnCode=8
 goto return
 

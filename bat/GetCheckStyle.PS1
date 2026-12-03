@@ -32,12 +32,22 @@ $tag = $matches[0].Matches[0].Groups[1].Value
 
 $shaPattern = '^\s*<metadata name="' + [regex]::Escape($shaName) + '" value="([0-9a-f]{64})"\s*/>\s*$'
 $shaMatches = @(Select-String -Path $configFile -Pattern $shaPattern -CaseSensitive)
-if ($shaMatches.Count -ne 1) {
-    Write-Host "GetCheckStyle: pinned SHA-256 not found (or not unique) in $configFile" -ForegroundColor Red
+if ($shaMatches.Count -eq 0) {
+    Write-Host "GetCheckStyle: pinned SHA-256 not found in $configFile" -ForegroundColor Red
     Write-Host "Expected one line: <metadata name=`"$shaName`" value=`"<64 lowercase hex digits>`"/>"
     exit 1
 }
+if ($shaMatches.Count -gt 1) {
+    Write-Host "GetCheckStyle: multiple $shaName metadata lines in $configFile" -ForegroundColor Red
+    exit 1
+}
 $wantSha = $shaMatches[0].Matches[0].Groups[1].Value
+
+# Find a SHA-256 tool before doing anything that needs one
+if (-not (Get-Command Get-FileHash -ErrorAction SilentlyContinue)) {
+    Write-Host "GetCheckStyle: Get-FileHash (PowerShell 4 or later) is needed to check the jar" -ForegroundColor Red
+    exit 1
+}
 
 # Get-Sha256: return the SHA-256 of a file as lowercase hex
 function Get-Sha256([string]$path) {
