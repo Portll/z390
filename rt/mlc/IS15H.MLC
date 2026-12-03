@@ -1,0 +1,39 @@
+**********************************************************************
+* z390 - Mainframe assembler emulator and run-time engine
+* Copyright (C) 2026 z390 Assembler LLC
+*
+* This file is part of z390.
+*
+* z390 is free software; you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation; either version 2 of the License, or
+* (at your option) any later version.
+* z390 is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program; if not, see https://www.gnu.org/licenses.
+**********************************************************************
+*
+* Regression test for issue #15: out of memory with the heap full
+* of values that are still referenced. 95000 values of about 4000
+* characters need at least 380 MB, more than the 150000K heap the
+* test harnesses use (and any heap up to 380 MB), so the loop runs
+* out of memory part way through and leaves no free heap. The abort
+* used to run out of memory as well, which ended the mz390 main
+* thread while az390 kept the process alive, so the assembly hung.
+* Expected in a few seconds: MZ390E abort 84 OutOfMemoryError and
+* return code 16.
+*
+IS15H    CSECT
+         LCLC  &A(95000)
+         ACTR  100000000
+&I       SETA  0
+.L       ANOP
+&I       SETA  &I+1
+&A(&I)   SETC  (4000)'A'.'&I'
+         AIF   (&I LT 95000).L
+         MNOTE 0,'IS15H heap not filled &I'
+         END

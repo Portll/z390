@@ -256,7 +256,7 @@ class RunAsmTests extends z390Test {
         // abort 84 (rc 16), or error 299 (rc 12) on a JVM without compact strings
         assert rc == 16 || rc == 12
         def errLines = fileData.get('ERR').readLines()
-        assert errLines.any { it.contains('MZ390E abort 84') || it.contains('MZ390E error 299') }
+        assert errLines.any { it =~ /MZ390E abort 84 .*OutOfMemoryError/ || it.contains('MZ390E error 299') }
     }
     @Test
     void test_IS15G() { // K' of (30000000)'A' runs out of memory: must end, not hang
@@ -265,7 +265,23 @@ class RunAsmTests extends z390Test {
         // abort 84 (rc 16), or error 299 (rc 12) on a JVM without compact strings
         assert rc == 16 || rc == 12
         def errLines = fileData.get('ERR').readLines()
-        assert errLines.any { it.contains('MZ390E abort 84') || it.contains('MZ390E error 299') }
+        assert errLines.any { it =~ /MZ390E abort 84 .*OutOfMemoryError/ || it.contains('MZ390E error 299') }
+    }
+    @Test
+    void test_IS15H() { // heap full of referenced values: out of memory must end with abort 84, not hang
+        int rc = this.asm(basePath("rt", "mlc", "IS15H"), 'notiming')
+        this.printOutput()
+        assert rc == 16
+        def errLines = fileData.get('ERR').readLines()
+        assert errLines.any { it =~ /MZ390E abort 84 .*OutOfMemoryError/ }
+    }
+    @Test
+    void test_IS15I() { // out of memory in mz390 initialisation: must end with abort 84, not hang
+        int rc = this.asm(basePath("rt", "mlc", "IS15I"), 'notiming', 'maxlcl(400000000)')
+        this.printOutput()
+        assert rc == 16
+        def errLines = fileData.get('ERR').readLines()
+        assert errLines.any { it =~ /MZ390E abort 84 .*OutOfMemoryError/ }
     }
     @Test
     void test_GETMINI() {

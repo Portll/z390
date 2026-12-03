@@ -448,6 +448,8 @@ import javax.swing.JTextArea;
  * 2026-08-27 #916 Missing break statements in case construct
  * 2026-12-03 PTL #15 Log error 299 if duplicated string length overflows or exhausts memory
  * 2026-12-03 PTL #15 Abort 84 on OutOfMemoryError so az390 does not keep the process alive
+ * 2026-12-03 PTL #15 Free a heap reserve before abort 84 and halt if the abort fails
+ * 2026-12-03 PTL #15 Trap exceptions and out of memory in init_mz390, which starts az390
  *****************************************************/
 
 
@@ -557,6 +559,7 @@ public  class  mz390 {
     /** variable      */ SimpleDateFormat sdf_systime_clockd = new SimpleDateFormat("HHmmssSSS");
     /** variable      */ boolean log_tod = true;
     /** variable      */ JTextArea z390_log_text = null;
+    /** heap freed on OutOfMemoryError so abort 84 can allocate - #15 */ byte[] oom_reserve = null; // #15
     /*
      * AINSERT linked list
      */
@@ -1341,19 +1344,46 @@ public  class  mz390 {
      */
     public void process_mz390(String[] args,JTextArea log_text) {
         z390_log_text = log_text;
-        init_mz390(args,log_text);
+        oom_reserve = new byte[1 << 20]; // #15 1 MB for abort_oom
+        try { // #15 init_mz390 starts az390, so trap here too, before opt_trap is set
+            init_mz390(args,log_text);
+        } catch (Exception e) { // #15
+            abort_error(84,"internal system exception - " + e.toString()); // #15
+        } catch (OutOfMemoryError e) { // #15
+            abort_oom(e); // #15
+        }
         if (tz390.opt_trap) { // RPI 1058 move mlc loading under trap handler
             try {
                 process_mac();
             } catch (Exception e) {
                 abort_error(84,"internal system exception - " + e.toString());
             } catch (OutOfMemoryError e) { // #15 else main ends and az390 waits forever
-                abort_error(84,"internal system exception - " + e.toString()); // #15
+                abort_oom(e); // #15
             }
         } else {
             process_mac();
         }
         exit_mz390();
+    }
+
+
+
+    /**
+     * #15 abort 84 on OutOfMemoryError in the main thread.
+     * Free oom_reserve first so the abort path can allocate.
+     * If the abort still fails, halt the JVM with return code 16:
+     * otherwise the main thread ends while the az390 thread
+     * keeps the process alive and the assembly hangs.
+     *
+     * @param e the OutOfMemoryError caught
+     */
+    private void abort_oom(OutOfMemoryError e) { // #15
+        oom_reserve = null; // #15
+        try { // #15
+            abort_error(84,"internal system exception - " + e.toString()); // #15
+        } catch (Throwable t) { // #15 abort_error exits, so only on failure
+            Runtime.getRuntime().halt(16); // #15 ends az390 too
+        }
     }
 
 
