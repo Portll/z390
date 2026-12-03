@@ -232,6 +232,12 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
+    void test_IS10() { // TCPIO server port bound by TCPBIND(127.0.0.1) receives from a 127.0.0.1 client
+        int rc = this.asmlg(basePath("rt", "mlc", "IS10"), *options, 'TCPBIND(127.0.0.1)')
+        this.printOutput()
+        assert rc == 0
+    }
+    @Test
     void test_GETMINI() {
         int rc = this.asmlg(basePath("rt", "mlc", "GETMINI"), *options, 'optable(z390)', "SYSOBJ(${basePath("linklib")})")
         this.printOutput()

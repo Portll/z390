@@ -1,0 +1,84 @@
+*********************************************************************
+* z390 - Mainframe assembler emulator and run-time engine
+* Copyright (C) 2021 z390 Assembler LLC
+*
+* This file is part of z390.
+*
+* z390 is free software; you can redistribute it and/or modify
+* it under the terms of the GNU General Public License as published by
+* the Free Software Foundation; either version 2 of the License, or
+* (at your option) any later version.
+* z390 is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License for more details.
+*
+* You should have received a copy of the GNU General Public License
+* along with this program; if not, see https://www.gnu.org/licenses.
+*********************************************************************
+*
+* Test TCPBIND(addr) option for TCPIO server ports. Issue #10
+*
+* Run with option TCPBIND(127.0.0.1). The program opens a TCPIO
+* server port, which is bound to 127.0.0.1, then opens a client
+* connection to 127.0.0.1 on the same port and sends a message.
+*
+* TCPIO finds a port by number and looks for a client port first,
+* so while the client is open, SEND/RECEIVE for the port number
+* use the client. The client is closed after the SEND; the message
+* is still delivered, and the RECEIVE then reads it from the server
+* port connection.
+*
+* Port 29010 is outside the usual ephemeral port ranges.
+*
+* Return code: 0 message received on the server port unchanged
+*              8 a TCPIO request failed or the message differs;
+*                a WTO shows which step failed
+*
+*********************************************************************
+IS10     SUBENTRY
+         L     R4,=F'29010'        R4 = TCPIO port number
+         TCPIO OPEN,PORT=(R4)      open server port (TCPBIND address)
+         LTR   R15,R15
+         BNZ   ERROPENS
+         TCPIO OPEN,PORT=(R4),HOST=LOOPHOST open client to 127.0.0.1
+         LTR   R15,R15
+         BNZ   ERROPENC
+         TCPIO SEND,PORT=(R4),MSG=SMSG,LMSG==A(L'SMSG) client send
+         LTR   R15,R15
+         BNZ   ERRSEND
+         TCPIO CLOSE,PORT=(R4)     close client port
+         LTR   R15,R15
+         BNZ   ERRCLOSC
+         TCPIO RECEIVE,PORT=(R4),MSG=RMSG,LMSG==A(L'RMSG) server recv
+         LTR   R15,R15
+         BNZ   ERRRECV
+         C     R1,=A(L'SMSG)       whole message received?
+         BNE   ERRMSG
+         CLC   RMSG(L'SMSG),SMSG   message unchanged?
+         BNE   ERRMSG
+         TCPIO CLOSE,PORT=(R4)     close server port
+         LTR   R15,R15
+         BNZ   ERRCLOSS
+         WTO   'IS10 TCPBIND TEST OK'
+         SUBEXIT RC=0
+ERROPENS WTO   'IS10 TCPIO OPEN SERVER PORT FAILED'
+         B     FAIL
+ERROPENC WTO   'IS10 TCPIO OPEN CLIENT TO 127.0.0.1 FAILED'
+         B     FAIL
+ERRSEND  WTO   'IS10 TCPIO SEND FAILED'
+         B     FAIL
+ERRCLOSC WTO   'IS10 TCPIO CLOSE CLIENT PORT FAILED'
+         B     FAIL
+ERRRECV  WTO   'IS10 TCPIO RECEIVE ON SERVER PORT FAILED'
+         B     FAIL
+ERRMSG   WTO   'IS10 MESSAGE RECEIVED DIFFERS FROM MESSAGE SENT'
+         B     FAIL
+ERRCLOSS WTO   'IS10 TCPIO CLOSE SERVER PORT FAILED'
+FAIL     SUBEXIT RC=8
+         LTORG
+LOOPHOST DC    C'127.0.0.1',X'00'  client host, null terminated
+SMSG     DC    C'IS10 TCPBIND MESSAGE'
+RMSG     DC    CL40' '
+         EQUREGS
+         END
