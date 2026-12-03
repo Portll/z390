@@ -36,7 +36,6 @@ import java.lang.management.ManagementFactory;
 import java.lang.management.MemoryPoolMXBean;
 import java.lang.reflect.Array;
 import java.math.BigDecimal;
-import java.net.InetAddress; // #10
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 import java.sql.Timestamp;
@@ -437,7 +436,7 @@ public  class  tz390 {
     /** variable      */ boolean opt_rmode31  = false; // link to load above line
     /** variable      */ boolean opt_stats    = false;  // show statistics on STA file
     /** variable      */ String  opt_sysparm  = "";    // user parm string for mz390
-    /** TCPBIND(addr) bind address for TCPIO server ports; null binds all interfaces */ InetAddress opt_tcpbind = null; // #10
+    /** TCPBIND(addr) bind address or host name for TCPIO server ports; empty binds all interfaces */ String opt_tcpbind = ""; // #10
     /** variable      */ boolean opt_test     = false; // invoke interactive test cmds
     /** variable      */ boolean opt_thread   = true;  // continuous PRN location counter RPI 1186
     /** variable      */ boolean opt_time     = true;  // abend 422 if out of time TIME (sec)
@@ -5429,13 +5428,8 @@ public  class  tz390 {
                        && token.substring(0,7).toUpperCase().equals("SYSTRC(")) {
                 dir_trc = set_path_option(dir_trc,token.substring(7,token.length()-1));
             } else if (   token.length() > 9                                          // #10
-                       && token.substring(0,8).toUpperCase().equals("TCPBIND(")       // #10
-                       && token.endsWith(")")) {                                      // #10
-                try {                                                                 // #10
-                    opt_tcpbind = InetAddress.getByName(token.substring(8,token.length()-1)); // #10
-                } catch (Exception e) {                                               // #10
-                    add_invalid_option(opt_file_name,opt_file_line,token);            // #10
-                }                                                                     // #10
+                       && token.substring(0,8).toUpperCase().equals("TCPBIND(")) {    // #10
+                opt_tcpbind = token.substring(8,token.length()-1); // resolved by sz390 at TCPIO OPEN #10
             } else if (   token.length() > 5
                        && token.substring(0,5).toUpperCase().equals("TIME(")) {
                 max_time_seconds = Long.valueOf(token.substring(5,token.length()-1)).longValue();
@@ -8004,7 +7998,7 @@ public  class  tz390 {
         add_final_opt("STATS=" + stats_file_name);
         add_final_opt("SYSPARM=" + opt_sysparm);
         add_final_opt("SYSTERM=" + systerm_file_name);
-        add_final_opt("TCPBIND=" + (opt_tcpbind == null ? "" : opt_tcpbind.getHostAddress())); // #10
+        add_final_opt("TCPBIND=" + opt_tcpbind); // #10
         add_final_opt("TESTDD=" + test_ddname);
         add_final_opt("TIME=" + max_time_seconds);
         add_final_opt("TRACE=" + trace_options);

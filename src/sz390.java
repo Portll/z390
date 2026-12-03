@@ -8126,10 +8126,14 @@ public class sz390 implements Runnable {
                 put_log("TCPIO open server socket"
                         + " host=" + tcpio_host_ip_text + " " + tcpio_host_name // RPI 854
                         + " port=" + tcpio_port // #10
-                        + " bind=" + (tz390.opt_tcpbind == null ? "*" : tz390.opt_tcpbind.getHostAddress())); // #10
+                        + " bind=" + (tz390.opt_tcpbind.length() == 0 ? "*" : tz390.opt_tcpbind)); // #10
             }
             try {
-                tcp_server_socket[cur_tcp_server_index] = new ServerSocket(tcpio_port,50,tz390.opt_tcpbind); // #10
+                InetAddress tcpio_bind_ip = null; // null binds all interfaces #10
+                if (tz390.opt_tcpbind.length() > 0) { // #10
+                    tcpio_bind_ip = InetAddress.getByName(tz390.opt_tcpbind); // first address only #10
+                } // #10
+                tcp_server_socket[cur_tcp_server_index] = new ServerSocket(tcpio_port,50,tcpio_bind_ip); // #10
                 tcp_server_thread[cur_tcp_server_index] = new Thread(this);
                 tcp_server_thread[cur_tcp_server_index].start();
             } catch (Exception e) {
