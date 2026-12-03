@@ -260,6 +260,28 @@ class RunAsmTests extends z390Test {
         } finally {
             installDir.deleteDir()
         }
+        // the same when a directory in the install path ends in . (Windows drops a trailing . from directory names)
+        if (!System.getProperty("os.name").startsWith('Windows')) {
+            installDir = File.createTempDir()
+            try {
+                File dotDir = new File(installDir, "dot.")
+                new File(dotDir, "bash").mkdirs()
+                new File(dotDir, "z390.jar").bytes = new File(basePath('z390.jar')).bytes
+                new File(dotDir, "z390.OPT").text = new File(basePath("rt", "mlc", "IS12CWD", "z390.OPT")).text
+                String jarPath = [dotDir.path, "bash", "..", "z390.jar"].join(File.separator)
+                cmd = ["java", "-classpath", jarPath, 'mz390', basePath("rt", "mlc", "IS12"), 'notiming']
+                proc = cmd.execute(this.getEnvList(), new File(basePath()))
+                sout = new StringBuilder()
+                serr = new StringBuilder()
+                proc.consumeProcessOutput(sout, serr)
+                proc.waitForOrKill(this.cmdTimeMs)
+                this.stdout += sout
+                this.stderr += serr
+                assert proc.exitValue() == 16, "z390.OPT in install directory ${jarPath} was not applied"
+            } finally {
+                installDir.deleteDir()
+            }
+        }
     }
     @Test
     void test_IS943() { // just assemble - no linkage or execution needed for this test

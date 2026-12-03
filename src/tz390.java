@@ -4859,18 +4859,20 @@ public  class  tz390 {
             abort_error(5,"missing file option");
         }
         String install_dir = jar_file_dir(); // #12 install dir, never cwd; null if unknown
-        String install_opt = install_dir + File.separator + "z390.OPT"; // #12
+        String install_opt = install_dir == null ? null : new File(install_dir, "z390.OPT").getPath(); // #12 canonical dir, used as is
         try { // #12 warn about a z390.OPT in cwd that is no longer read
             File cur_opt = new File(dir_cur + "z390.OPT").getCanonicalFile(); // #12
-            if (cur_opt.isFile() && (install_dir == null || !cur_opt.equals(new File(install_opt).getCanonicalFile()))) { // #12
-                System.out.println("TZ390W ignoring " + cur_opt.getPath() + " - default options are read from " + (install_dir == null ? "install directory only" : install_opt)); // #12
+            if (cur_opt.isFile() && install_opt == null) { // #12
+                System.out.println("TZ390W ignoring " + cur_opt.getPath() + " - install directory could not be determined, so no default options file was loaded"); // #12
+            } else if (cur_opt.isFile() && !cur_opt.equals(new File(install_opt).getCanonicalFile())) { // #12
+                System.out.println("TZ390W ignoring " + cur_opt.getPath() + " - default options are read from " + install_opt); // #12
             } // #12
         } catch (IOException e) { // #12
             // #12 warning only; never fatal
         } // #12
-        if (install_dir != null) { // #12 no default options if install dir unknown
+        if (install_opt != null) { // #12 no default options if install dir unknown
             prevoptfilename = install_opt; // #12
-            process_options_file(install_opt,false); // RPI 1156 optional opt init #12
+            process_options_file(install_opt,false,true); // RPI 1156 optional opt init #12
         } // #12
         String token = null;
         int index1 = 1;
@@ -4992,7 +4994,7 @@ public  class  tz390 {
             }
             if (token.charAt(0) == '@') {
                 prevoptfilename = token.substring(1);
-                process_options_file(token.substring(1),true);  // RPI 742 RPI 1156
+                process_options_file(token.substring(1),true,false);  // RPI 742 RPI 1156 #12
             } else if (token.toUpperCase().equals("ALIGN")) {
                 opt_align = true; // RPI 1073
             } else if (token.toUpperCase().equals("NOALIGN")) {
@@ -5731,10 +5733,18 @@ public  class  tz390 {
      *
      * @param file_name - String - name of the file to process
      * @param required - boolean
+     * @param as_is - true if file_name is a complete canonical path to use as is,     // #12
+     *                not searched for and not passed through fix_file_separators,   // #12
+     *                which drops the "./" after a directory whose name ends in '.' // #12
      */
-    private void process_options_file(String file_name,boolean required) { // RPI 1156
+    private void process_options_file(String file_name,boolean required,boolean as_is) { // RPI 1156 #12
 
-        String opt_file_name = find_file_name(dir_opt,file_name,opt_type,dir_cur); // rpi 880
+        String opt_file_name; // #12
+        if (as_is) { // #12 install z390.OPT
+            opt_file_name = new File(file_name).isFile() ? file_name : null; // #12
+        } else { // #12
+            opt_file_name = find_file_name(dir_opt,file_name,opt_type,dir_cur); // rpi 880
+        } // #12
         // RPI 1606   Circular reference of options file causes unspecified exception in tz390
         int    opt_file_line = 0; // rpi 880
         if (opt_file_name != null) {
