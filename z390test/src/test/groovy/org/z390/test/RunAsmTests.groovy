@@ -232,7 +232,7 @@ class RunAsmTests extends z390Test {
         assert rc == 0
     }
     @Test
-    void test_IS17() { // long continued quoted macro operands must assemble, not hang
+    void test_IS17() { // long quoted macro operands and C'..' EQU terms must assemble; a hang is killed after cmdTimeMs
         int rc = this.asm(basePath("rt", "mlc", "IS17"), *options)
         this.printOutput()
         assert rc == 0
