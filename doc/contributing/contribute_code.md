@@ -299,7 +299,7 @@ and create your own version under the GNU 2 license conditions.
 
 The following preamble should be applied to all programs
 
-    z390 - Mainframe assembler emulator and run-time engine
+    z390 - Mainframe assembler and execution engine
     Copyright (C) 20xx z390 Assembler LLC
 
     This file is part of z390.
@@ -321,7 +321,7 @@ The following preamble should be applied to all programs
 ```hlasm
          MACRO
 .**********************************************************************
-.* z390 - Mainframe assembler emulator and run-time engine
+.* z390 - Mainframe assembler and execution engine
 .* Copyright (C) 20xx z390 Assembler LLC
 .*
 .* This file is part of z390.
