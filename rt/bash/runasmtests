@@ -2,6 +2,7 @@
 
 # runasmtests: regression test z390 instructions
 # 2022-05-07 DSH add TESTDC1-3, TESTASC1 tests for #233 blanks in DC nominal values
+# 2026-12-10 PTL #NNN add IS750, as in RUNASMTESTS.BAT and RunAsmTests.groovy
 set -e              # exit on all errors
 cd $(dirname $0)    # set to directory of script - rt/bash
 cd ..               # up to rt
@@ -27,6 +28,7 @@ bash/asmlg rt/mlc/IS658 trace noinit noloadhigh $sysmac
 bash/exec  rt/mlc/IS658 trace noinit
 bash/asmlg rt/mlc/IS659 trace noloadhigh $sysmac
 bash/asmlg rt/mlc/IS660 trace noloadhigh $sysmac
+bash/asm   rt/mlc/IS750 trace noloadhigh $sysmac || test $? -eq 12
 bash/asm   rt/mlc/IS704 trace noloadhigh notiming $sysmac $optable || test $? -eq 12
 # Compare AZ390 diagnostic lines only (filter out MZ390 framing + FID= path)
 grep -v 'MZ390\|FID=' rt/mlc/IS704.ERR | diff - rt/mlc/IS704.TF1 || exit 1
