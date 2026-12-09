@@ -549,6 +549,7 @@ be expected to be completely up-to-date. In case of doubt, consult the java code
 | 109 | quitting test mode                                                                                                  | sz390.java    |
 | 110 | GUAM GUI Keyboard read wait exception -{exception}                                                                  | gz390.java    |
 | 110 | literal not found - {exp_token}                                                                                     | az390.java    |
+| 110 | test script did not complete - Z command not executed                                                               | sz390.java    |
 | 110 | {mac_name} maximum macro labels exceeded                                                                            | mz390.java    |
 | 111 | invalid literal token                                                                                               | az390.java    |
 | 111 | invalid tn3270 sfe count {count}                                                                                    | gz390.java    |
